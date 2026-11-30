@@ -12,3 +12,7 @@
     @Schema(description = "Пособие", maximum = "99999999999999", minimum = "-99999999999999", required = false, nullable = true)
     @JsonProperty("posobie")
     private Double allowance;
+
+
+@JsonProperty("posobie")
+@JsonAlias("posobie_double")
