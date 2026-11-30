@@ -2,3 +2,9 @@
 /recalcs/posobie в /recalcs/posobie_double
 /recalcs/doplata в /recalcs/doplata_double
 /recalc/value в /recalc/value_double
+
+
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
+
