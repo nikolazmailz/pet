@@ -1,6 +1,6 @@
-        String uri = orgStructureServiceUrl + functionalPath;
-        UriComponentsBuilder builder = UriComponentsBuilder.fromHttpUrl(uri)
-                .queryParam("tabNumber", tabNumber)
-                .queryParam("dt", dt);
-        HttpEntity<Void> request = new HttpEntity<>(ClientHttpHeaders.sap(systemParams));
-        return loggingRestTemplate.exchange(builder.toUriString(), HttpMethod.GET, request, OrgStructureDto.class).getBody();
+SRHR-2462/SRHR-2463 Реализовать получение линейной/функциональной организационной структуры подразделений
+
+https://sfera.inno.local/sourcecode/projects/SRHR/repos/srhr-mod-commons/pulls/2967522
+https://sfera.inno.local/sourcecode/projects/SRHR/repos/srhr-ms-delegation-management-rest/pulls/2967518
+https://sfera.inno.local/sourcecode/projects/SRHR/repos/srhr-ms-delegation-management/pulls/2967520
+https://sfera.inno.local/sourcecode/projects/SRHR/repos/srhr-ms-sys-org-structure/pulls/2967521
