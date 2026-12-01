@@ -1,0 +1,6 @@
+        String uri = orgStructureServiceUrl + functionalPath;
+        UriComponentsBuilder builder = UriComponentsBuilder.fromHttpUrl(uri)
+                .queryParam("tabNumber", tabNumber)
+                .queryParam("dt", dt);
+        HttpEntity<Void> request = new HttpEntity<>(ClientHttpHeaders.sap(systemParams));
+        return loggingRestTemplate.exchange(builder.toUriString(), HttpMethod.GET, request, OrgStructureDto.class).getBody();
