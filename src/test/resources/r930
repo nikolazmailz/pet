@@ -1,20 +1,59 @@
-public PayavgPostBenefitDto getPayavgPostBenefit(SapSystemParamsDto systemParams, PayavgPostBenefitRequest body) {
-        String url = tykHost + urls.getPayavgBenefit();
+@Slf4j
+@Component
+public class ResponseLoggingInterceptor implements ClientHttpRequestInterceptor {
 
-        RequestEntity<PayavgPostBenefitRequest> request = RequestEntity.post(URI.create(url))
-                .headers(easupClient.requestHeaders(systemParams))
-                .body(body);
+    @Override
+    public ClientHttpResponse intercept(
+            HttpRequest request,
+            byte[] body,
+            ClientHttpRequestExecution execution
+    ) throws IOException {
 
-        PayavgPostBenefitDto response = easupClient.forRole(systemParams.getRole())
-                .exchange(request, PayavgPostBenefitDto.class)
-                .getBody();
+        ClientHttpResponse response = execution.execute(request, body);
 
-        if (response == null) {
-            log.warn("Не получены данные расчета среднедневного заработка (оплаченные события) TabNumber={}", systemParams.getTabNumber());
-            throw new EasupNotFoundException(ErrorResponse.EASUP_REQUEST_NOT_FOUND);
+        if (log.isDebugEnabled()) {
+
         }
-
-        log.debug("Успешное получение данных расчета среднедневного заработка (оплаченные события), tabNumber={}", systemParams.getTabNumber());
 
         return response;
     }
+}
+
+
+
+@Slf4j
+@Component
+public class ResponseLoggingInterceptor implements ClientHttpRequestInterceptor {
+
+    @Override
+    public ClientHttpResponse intercept(
+            HttpRequest request,
+            byte[] body,
+            ClientHttpRequestExecution execution
+    ) throws IOException {
+
+        ClientHttpResponse response;
+
+        try {
+            response = execution.execute(request, body);
+        } catch (IOException | RuntimeException e) {
+            log.error("Ошибка выполнения HTTP-запроса: method={}, uri={}",
+                    request.getMethod(),
+                    request.getURI(),
+                    e);
+
+            throw e;
+        }
+
+               log.debug("HTTP response: method={}, uri={}, status={}, body={}",
+                        request.getMethod(),
+                        request.getURI(),
+                        response.getStatusCode(),
+                        StreamUtils.copyToString(
+                                response.getBody(),
+                                StandardCharsets.UTF_8
+                        ));
+
+        return response;
+    }
+}
