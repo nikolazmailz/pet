@@ -1,1 +1,20 @@
-https://sfera.inno.local/sourcecode/projects/SRHR/repos/srhr-mod-commons/pulls/2967584
+public PayavgPostBenefitDto getPayavgPostBenefit(SapSystemParamsDto systemParams, PayavgPostBenefitRequest body) {
+        String url = tykHost + urls.getPayavgBenefit();
+
+        RequestEntity<PayavgPostBenefitRequest> request = RequestEntity.post(URI.create(url))
+                .headers(easupClient.requestHeaders(systemParams))
+                .body(body);
+
+        PayavgPostBenefitDto response = easupClient.forRole(systemParams.getRole())
+                .exchange(request, PayavgPostBenefitDto.class)
+                .getBody();
+
+        if (response == null) {
+            log.warn("Не получены данные расчета среднедневного заработка (оплаченные события) TabNumber={}", systemParams.getTabNumber());
+            throw new EasupNotFoundException(ErrorResponse.EASUP_REQUEST_NOT_FOUND);
+        }
+
+        log.debug("Успешное получение данных расчета среднедневного заработка (оплаченные события), tabNumber={}", systemParams.getTabNumber());
+
+        return response;
+    }
