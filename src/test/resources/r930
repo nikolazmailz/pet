@@ -9,29 +9,6 @@ public class ResponseLoggingInterceptor implements ClientHttpRequestInterceptor 
             ClientHttpRequestExecution execution
     ) throws IOException {
 
-        ClientHttpResponse response = execution.execute(request, body);
-
-        if (log.isDebugEnabled()) {
-
-        }
-
-        return response;
-    }
-}
-
-
-
-@Slf4j
-@Component
-public class ResponseLoggingInterceptor implements ClientHttpRequestInterceptor {
-
-    @Override
-    public ClientHttpResponse intercept(
-            HttpRequest request,
-            byte[] body,
-            ClientHttpRequestExecution execution
-    ) throws IOException {
-
         ClientHttpResponse response;
 
         try {
@@ -45,7 +22,9 @@ public class ResponseLoggingInterceptor implements ClientHttpRequestInterceptor 
             throw e;
         }
 
-               log.debug("HTTP response: method={}, uri={}, status={}, body={}",
+        try {
+
+                log.debug("HTTP response: method={}, uri={}, status={}, body={}",
                         request.getMethod(),
                         request.getURI(),
                         response.getStatusCode(),
@@ -53,6 +32,11 @@ public class ResponseLoggingInterceptor implements ClientHttpRequestInterceptor 
                                 response.getBody(),
                                 StandardCharsets.UTF_8
                         ));
+        
+        } catch (IOException | RuntimeException e) {
+            log.warn("Не удалось прочитать HTTP-ответ: uri={}",
+                    request.getURI(), e);
+        }
 
         return response;
     }
