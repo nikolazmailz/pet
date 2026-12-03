@@ -4,120 +4,89 @@ https://sfera.inno.local/sourcecode/projects/SRHR/repos/srhr-mod-commons/pulls/2
 https://sfera.inno.local/sourcecode/projects/SRHR/repos/srhr-ms-sys-org-structure/pulls/2978468
 
 
+public class SapRequestTypeInterceptor implements HandlerInterceptor {
 
-# SAP System Params
+    @Override
+    public boolean preHandle(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            Object handler) {
 
-Механизм автоматического формирования `SapSystemParamsDto` и заполнения атрибутов HTTP-запроса.
+        if (handler instanceof HandlerMethod handlerMethod) {
 
-## Подключение
+            SapRequestType annotation =
+                    handlerMethod.getMethodAnnotation(SapRequestType.class);
 
-В зависимости от источника входящих запросов необходимо использовать одну из аннотаций:
+            if (annotation != null) {
+                request.setAttribute("requestType", annotation.value());
+            }
+        }
 
-- `@EnableSapFrontendSystemParams` — для запросов от фронтенда.
-- `@EnableSapInternalSystemParams` — для запросов от внутренних сервисов.
-
-Аннотация устанавливается над классом конфигурации приложения:
-
-```java
-@SpringBootApplication
-@EnableSapInternalSystemParams
-public class Application {
+        return true;
+    }
 }
-```
 
-## Использование @SapSystemParams
 
-Для получения системных параметров необходимо добавить аннотацию `@SapSystemParams` к аргументу метода контроллера:
+public class SapRequestAttributesInterceptor implements HandlerInterceptor {
 
-```java
-@GetMapping("/example")
-public ResponseEntity<Object> getExample(
-        @SapSystemParams SapSystemParamsDto systemParams) {
-    // ...
+    @Override
+    public boolean preHandle(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            Object handler) {
+
+        if (!(handler instanceof HandlerMethod handlerMethod)) {
+            return true;
+        }
+
+        if (!handlerMethod.hasMethodAnnotation(SapRequestType.class)) {
+            return true;
+        }
+
+        request.setAttribute("sessionId", request.getHeader("sessionId"));
+        request.setAttribute("pernr", request.getHeader("pernr"));
+        request.setAttribute("adlogin", request.getHeader("X-user-login"));
+        request.setAttribute("traceId", request.getHeader("logId"));
+
+        return true;
+    }
 }
-```
 
-### Запросы от фронтенда
 
-Параметры формируются из атрибутов HTTP-запроса.
+@Configuration(proxyBeanMethods = false)
+public class SapFrontendSystemParamsConfiguration
+        implements WebMvcConfigurer {
 
-| Атрибут | Поле DTO |
-|---|---|
-| `channel` | `channel` |
-| `adLogin` | `adLogin` |
-| `sessionId` | `sessionId` |
-| `realm` | `realm` |
-| `requestType` | `requestType` |
+    @Override
+    public void addArgumentResolvers(
+            List<HandlerMethodArgumentResolver> resolvers) {
 
-При отсутствии или пустом значении любого из атрибутов выбрасывается `MissingSystemParamException`.
+        resolvers.add(new SapFrontendSystemParamsResolver());
+    }
 
-### Запросы от внутренних сервисов
+    @Override
+    public void addInterceptors(InterceptorRegistry registry) {
 
-Параметры формируются из заголовков HTTP-запроса.
-
-| Заголовок | Поле DTO |
-|---|---|
-| `pernr` | `tabNumber` |
-| `sessionId` | `sessionId` |
-| `role` | `role` |
-| `Roles` | `rolesHeader` |
-| `logId` | `traceId` |
-| `realm` | `realm` |
-
-При отсутствии заголовка соответствующее поле DTO получает значение `null`.
-
-## Использование @SapRequestType
-
-Аннотация предназначена для заполнения атрибутов HTTP-запроса, используемых при аудите и логировании.
-
-Доступна при подключении `@EnableSapInternalSystemParams`.
-
-```java
-@SapRequestType("estaff_get_vacancy_changes")
-@PostMapping("/vacancy-changes")
-public ResponseEntity<Object> getVacancyChanges(
-        @SapSystemParams SapSystemParamsDto systemParams,
-        @RequestBody EstaffGetVacancyChangesRequest requestBody) {
-    // ...
+        registry.addInterceptor(new SapRequestTypeInterceptor());
+    }
 }
-```
 
-Заполняемые атрибуты:
 
-| Атрибут | Источник |
-|---|---|
-| `requestType` | Значение аннотации |
-| `sessionId` | Заголовок `sessionId` |
-| `pernr` | Заголовок `pernr` |
-| `adlogin` | Заголовок `X-user-login` |
-| `traceId` | Заголовок `logId` |
+@Configuration(proxyBeanMethods = false)
+public class SapInternalSystemParamsConfiguration
+        implements WebMvcConfigurer {
 
-Аннотации `@SapRequestType` и `@SapSystemParams` могут использоваться независимо друг от друга.
+    @Override
+    public void addArgumentResolvers(
+            List<HandlerMethodArgumentResolver> resolvers) {
 
-## Порядок выполнения
+        resolvers.add(new SapInternalSystemParamsResolver());
+    }
 
-```text
-HTTP Request
-    ↓
-Servlet Filters
-    ↓
-DispatcherServlet
-    ↓
-HandlerInterceptor (preHandle)
-    ↓
-HandlerMethodArgumentResolver
-    ↓
-Controller
-```
+    @Override
+    public void addInterceptors(InterceptorRegistry registry) {
 
-`SapRequestAttributesInterceptor` заполняет атрибуты запроса до формирования `SapSystemParamsDto` и вызова метода контроллера.
-
-Для фронтенд-конфигурации данный интерцептор не подключается.
-
-## Особенности
-
-- Одновременное использование обеих `@Enable`-аннотаций не поддерживается.
-- Для фронтенд-запросов атрибуты должны быть заполнены до вызова резолвера.
-- Названия атрибутов `adLogin` и `adlogin` сохранены для совместимости с существующими механизмами.
-- При отсутствии заголовка интерцептор удаляет соответствующий атрибут запроса, если он был установлен ранее.
-- Механизм предназначен для приложений на Spring MVC.
+        registry.addInterceptor(new SapRequestTypeInterceptor());
+        registry.addInterceptor(new SapRequestAttributesInterceptor());
+    }
+}
