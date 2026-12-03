@@ -99,3 +99,25 @@ public class SapSystemParamsResolver implements HandlerMethodArgumentResolver {
         systemParams.setRequestType(request.getAttribute("requestType").toString());
         return systemParams;
     }
+
+
+
+
+    private SapSystemParamsDto setSystemParams(HttpServletRequest request) {
+        SapSystemParamsDto systemParams = new SapSystemParamsDto();
+        systemParams.setTabNumber(request.getHeader("pernr"));
+        systemParams.setSessionId(request.getHeader("sessionId"));
+        systemParams.setRole(request.getHeader("role"));
+        systemParams.setRolesHeader(request.getHeader("Roles"));
+        systemParams.setTraceId(request.getHeader("logId"));
+        systemParams.setRealm(request.getHeader("realm"));
+        return systemParams;
+    }
+
+    private void setAttributes(HttpServletRequest request, String requestType) {
+        request.setAttribute("requestType", requestType);
+        request.setAttribute("sessionId", request.getHeader("sessionId"));
+        request.setAttribute("pernr", request.getHeader("pernr"));
+        request.setAttribute("adlogin", request.getHeader("X-user-login"));
+        request.setAttribute("traceId", request.getHeader("logId"));
+    }
