@@ -1,0 +1,101 @@
+import org.slf4j.MDC;
+import org.springframework.core.Ordered;
+import org.springframework.core.PriorityOrdered;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpRequest;
+import org.springframework.http.client.ClientHttpRequestExecution;
+import org.springframework.http.client.ClientHttpRequestInterceptor;
+import org.springframework.http.client.ClientHttpResponse;
+
+import java.io.IOException;
+import java.util.Map;
+
+public class MdcClientHttpRequestInterceptor
+        implements ClientHttpRequestInterceptor, PriorityOrdered {
+
+    private static final String USER_ID = "userId";
+    private static final String SESSION_ID = "sessionId";
+    private static final String TRACE_ID = "traceId";
+
+    @Override
+    public int getOrder() {
+        return Ordered.HIGHEST_PRECEDENCE;
+    }
+
+    @Override
+    public ClientHttpResponse intercept(
+            HttpRequest request,
+            byte[] body,
+            ClientHttpRequestExecution execution) throws IOException {
+
+        Map<String, String> previousContext = MDC.getCopyOfContextMap();
+
+        try {
+            HttpHeaders headers = request.getHeaders();
+
+            putIfPresent(USER_ID, headers.getFirst("pernr"));
+            putIfPresent(SESSION_ID, headers.getFirst("sessionId"));
+            putIfPresent(TRACE_ID, headers.getFirst("logId"));
+
+            return execution.execute(request, body);
+
+        } finally {
+            if (previousContext == null) {
+                MDC.clear();
+            } else {
+                MDC.setContextMap(previousContext);
+            }
+        }
+    }
+
+    private void putIfPresent(String key, String value) {
+        if (value != null && !value.isBlank()) {
+            MDC.put(key, value);
+        }
+    }
+}
+
+
+
+import org.springframework.beans.factory.config.BeanPostProcessor;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.client.ClientHttpRequestInterceptor;
+import org.springframework.web.client.RestTemplate;
+
+import java.util.ArrayList;
+import java.util.List;
+
+@Configuration(proxyBeanMethods = false)
+public class MdcRestTemplateConfiguration {
+
+    @Bean
+    public static BeanPostProcessor mdcRestTemplateBeanPostProcessor() {
+
+        MdcClientHttpRequestInterceptor interceptor =
+                new MdcClientHttpRequestInterceptor();
+
+        return new BeanPostProcessor() {
+
+            @Override
+            public Object postProcessAfterInitialization(
+                    Object bean, String beanName) {
+
+                if (bean instanceof RestTemplate restTemplate) {
+
+                    List<ClientHttpRequestInterceptor> interceptors =
+                            new ArrayList<>(restTemplate.getInterceptors());
+
+                    interceptors.removeIf(
+                            MdcClientHttpRequestInterceptor.class::isInstance);
+
+                    interceptors.add(0, interceptor);
+
+                    restTemplate.setInterceptors(interceptors);
+                }
+
+                return bean;
+            }
+        };
+    }
+}
