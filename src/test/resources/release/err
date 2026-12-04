@@ -1,0 +1,34 @@
+NPushkaryov@NPushkaryov MINGW64 ~/IdeaProjects/srhr-backend (release/9.1.0)
+$ python -u release_audit.py --no-fetch --no-checkout
+Traceback (most recent call last):
+  File "C:\Users\NPushkaryov\IdeaProjects\srhr-backend\release_audit.py", line 342, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "C:\Users\NPushkaryov\IdeaProjects\srhr-backend\release_audit.py", line 319, in main
+    results = [audit_one(repo, base, cfg.get("release_pattern", DEFAULT_PATTERN),
+               ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                         current_overrides, previous_overrides, not args.no_fetch, not args.no_checkout)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\NPushkaryov\IdeaProjects\srhr-backend\release_audit.py", line 184, in audit_one
+    result["previous_sha"] = git(repo, "rev-parse", f"{previous_ref}^{{commit}}")
+                             ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\NPushkaryov\IdeaProjects\srhr-backend\release_audit.py", line 27, in git
+    process = subprocess.run(
+        ["git", "-C", str(repo), *args],
+        capture_output=True, text=True, encoding="utf-8", errors="replace",
+        check=False,
+    )
+  File "C:\Program Files\Python313\Lib\subprocess.py", line 556, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\Python313\Lib\subprocess.py", line 1222, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\Python313\Lib\subprocess.py", line 1644, in _communicate
+    self.stdout_thread.join(self._remaining_time(endtime))
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\Python313\Lib\threading.py", line 1094, in join
+    self._handle.join(timeout)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^
+KeyboardInterrupt
+
