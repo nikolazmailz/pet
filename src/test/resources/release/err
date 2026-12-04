@@ -1,4 +1,1 @@
-Ошибка: git fetch --prune --tags origin: From ssh://git.sfera.inno.local:7999/SRHR/srhr-mod-commons ! [rejected] last-built/srhr-mod-commons/8.2.0-SNAPSHOT -> last-built/srhr-mod-commons/8.2.0-SNAPSHOT (would clobber existing tag) ! [rejected] last-built/srhr-mod-commons/9.0.0-SNAPSHOT -> last-built/srhr-mod-commons/9.0.0-SNAPSHOT (would clobber existing tag)
-
-Ошибка: git fetch --prune --tags origin: From ssh://git.sfera.inno.local:7999/SRHR/srhr-ms-bscs-integration ! [rejected] 7.4.0 -> 7.4.0 (would clobber existing tag)
-
+https://docs.google.com/spreadsheets/d/1xfyrOGUgEyjD7FsPvQB6qJKg7XFP8nofm10ohWm16jk/edit?pli=1&gid=1564569815#gid=1564569815
