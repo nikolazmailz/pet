@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compare release branches across locally cloned Git repositories.
 
-Requires Python 3.9+ and Git; no third-party packages.
+Requires Python 3.10+ and Git; no third-party packages.
 """
 from __future__ import annotations
 
@@ -117,7 +117,8 @@ def maven_project_version(repo: Path, ref: str) -> str | None:
 
 def audit_one(cfg: dict[str, Any], base: Path, global_pattern: str,
               overrides: dict[str, str], previous_overrides: dict[str, str],
-              fetch: bool, checkout: bool = True) -> dict[str, Any]:
+              fetch: bool, checkout: bool = True,
+              missing_branch: str = "skip") -> dict[str, Any]:
     name = cfg["name"]
     repo = Path(cfg["path"]).expanduser()
     if not repo.is_absolute():
@@ -138,13 +139,29 @@ def audit_one(cfg: dict[str, Any], base: Path, global_pattern: str,
             raise AuditError(f"Некорректный release_pattern: {exc}") from exc
         if "version" not in pattern.groupindex:
             raise AuditError("release_pattern требует именованную группу (?P<version>...)")
+        branches = remote_branches(repo, remote)
         candidates = [(branch, parse_version(branch, pattern))
-                      for branch in remote_branches(repo, remote)]
+                      for branch in branches]
         candidates = [(branch, ver) for branch, ver in candidates if ver is not None]
         candidates.sort(key=lambda item: (version_key(item[1]), item[0]))
         explicit_current = overrides.get(name) or cfg.get("current")
         if explicit_current:
             current_name = explicit_current
+            result["requested_current"] = explicit_current
+            # Explicit tags and full refs retain their original validation rules.
+            if not explicit_current.startswith(("tag:", "refs/")) and explicit_current not in branches:
+                message = f"Ветка {explicit_current} не найдена в {remote}"
+                if missing_branch == "strict":
+                    raise AuditError(message)
+                if missing_branch == "fallback" and candidates:
+                    current_name = candidates[-1][0]
+                    result["fallback_used"] = True
+                    result["note"] = f"{message}; выбрана {current_name}"
+                else:
+                    if missing_branch == "fallback":
+                        message += "; нет подходящих релизных веток для fallback"
+                    result.update({"status": "SKIPPED", "note": message})
+                    return result
         elif candidates:
             current_name = candidates[-1][0]
         else:
@@ -221,12 +238,17 @@ def render_md(results: list[dict[str, Any]], generated: str) -> str:
     lines.extend(["", "Статусы: `OK` — все коммиты предыдущей версии достижимы из новой; "
                   "`WARNING` — возможны не перенесённые изменения; "
                   "`CHECK_HISTORY` — история отличается, но неповторяющихся патчей (без merge) не найдено; "
-                  "`NO_BASELINE` — предыдущая версия неизвестна; `ERROR` — ошибка проверки.", ""])
+                  "`NO_BASELINE` — предыдущая версия неизвестна; `SKIPPED` — запрошенная ветка отсутствует; `ERROR` — ошибка проверки.", ""])
     for r in results:
         lines.extend([f"## {esc_md(r['service'])}", ""])
         if r["status"] == "ERROR":
             lines.extend([f"Ошибка: {esc_md(r.get('error'))}", ""])
             continue
+        if r["status"] == "SKIPPED":
+            lines.extend([f"Пропущен: {esc_md(r['note'])}", ""])
+            continue
+        if r.get("fallback_used"):
+            lines.extend([f"**Fallback:** {esc_md(r['note'])}", ""])
         lines.extend([f"- Новый: `{r['current']}` (`{r['current_sha'][:12]}`)",
                       f"- Предыдущий: `{r.get('previous') or 'не найден'}`" +
                       (f" (`{r['previous_sha'][:12]}`)" if r.get("previous_sha") else ""),
@@ -288,6 +310,9 @@ def main() -> int:
     parser.add_argument("--repos", type=Path, default=Path(__file__).resolve().parent, help="Каталог с клонами")
     parser.add_argument("--config", type=Path, help="Необязательные настройки")
     parser.add_argument("--branch", help="Одна релизная ветка для всех сервисов")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--fallback", action="store_true", help="Если запрошенной ветки нет, выбрать последнюю релизную")
+    modes.add_argument("--strict", action="store_true", help="Отсутствие запрошенной ветки считать ошибкой")
     parser.add_argument("--no-checkout", action="store_true", help="Только анализ удалённых веток")
     parser.add_argument("--out", default=str(Path(__file__).resolve().parent / "reports/release-report.md"), help="Путь для Markdown-отчёта")
     parser.add_argument("--json", default=str(Path(__file__).resolve().parent / "reports/release-report.json"), help="Путь для JSON-отчёта")
@@ -317,7 +342,8 @@ def main() -> int:
         if unknown:
             raise AuditError(f"Неизвестные сервисы: {', '.join(sorted(unknown))}")
         results = [audit_one(repo, base, cfg.get("release_pattern", DEFAULT_PATTERN),
-                             current_overrides, previous_overrides, not args.no_fetch, not args.no_checkout)
+                             current_overrides, previous_overrides, not args.no_fetch, not args.no_checkout,
+                             "strict" if args.strict else "fallback" if args.fallback else "skip")
                    for repo in repositories]
         generated = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
         out_md = Path(args.out).expanduser()
@@ -330,6 +356,8 @@ def main() -> int:
         for r in results:
             print(f"{r['service']:<25} {r['status']:<15} "
                   f"{r.get('previous', '—')} -> {r.get('current', '—')}")
+            if r.get("fallback_used") or r["status"] == "SKIPPED":
+                print(f"  {r['note']}")
         print(f"Отчёты: {out_md}, {out_json}")
         return 1 if any(r["status"] in ("WARNING", "CHECK_HISTORY", "NO_BASELINE", "ERROR")
                         for r in results) else 0
