@@ -121,7 +121,7 @@ def maven_project_version(repo: Path, ref: str) -> str | None:
 def audit_one(cfg: dict[str, Any], base: Path, global_pattern: str,
               overrides: dict[str, str], previous_overrides: dict[str, str],
               fetch: bool, checkout: bool = True,
-              missing_branch: str = "skip") -> dict[str, Any]:
+              missing_branch: str = "skip", only_matching: str | None = None) -> dict[str, Any]:
     name = cfg["name"]
     repo = Path(cfg["path"]).expanduser()
     if not repo.is_absolute():
@@ -136,6 +136,11 @@ def audit_one(cfg: dict[str, Any], base: Path, global_pattern: str,
             raise AuditError("Папка не является рабочей копией Git")
         if fetch:
             git(repo, "fetch", "--prune", "--no-tags", remote)
+        if only_matching is not None:
+            result["branch_matches"] = only_matching in remote_branches(repo, remote)
+            if not result["branch_matches"]:
+                result.update({"status": "SKIPPED", "note": f"Ветка {only_matching} не найдена в {remote}"})
+                return result
         try:
             pattern = re.compile(cfg.get("release_pattern", global_pattern))
         except re.error as exc:
@@ -326,7 +331,12 @@ def main() -> int:
     parser.add_argument("--previous", action="append", default=[], metavar="SERVICE=BRANCH",
                         help="Указать предыдущий релиз (для тега: tag:v1.2.3)")
     parser.add_argument("--no-fetch", action="store_true", help="Не обновлять remote-tracking ветки")
+    modes.add_argument("--only-matching", action="store_true", help="В отчёт включать только сервисы с веткой --branch")
     args = parser.parse_args()
+    if args.only_matching and not args.branch:
+        parser.error("--only-matching требует --branch")
+    if args.only_matching and args.release:
+        parser.error("--only-matching нельзя сочетать с --release")
     try:
         base = args.repos.expanduser().resolve()
         print(f"Поиск репозиториев: {base}", flush=True)
@@ -360,11 +370,19 @@ def main() -> int:
             print(f"\n[{index}/{len(repositories)}] {repo['name']}", flush=True)
             result = audit_one(repo, base, cfg.get("release_pattern", DEFAULT_PATTERN),
                                current_overrides, previous_overrides, not args.no_fetch, not args.no_checkout,
-                               "strict" if args.strict else "fallback" if args.fallback else "skip")
+                               "strict" if args.strict else "fallback" if args.fallback else "skip",
+                               args.branch if args.only_matching else None)
             results.append(result)
             print(f"  Результат: {result['status']}", flush=True)
             if result.get("error") or result.get("note"):
                 print(f"  {result.get('error') or result.get('note')}", flush=True)
+        exit_code = 1 if any(r["status"] in ("WARNING", "CHECK_HISTORY", "NO_BASELINE", "ERROR") for r in results) else 0
+        if args.only_matching:
+            excluded = [r for r in results if r.get("branch_matches") is not True]
+            results = [r for r in results if r.get("branch_matches") is True]
+            print(f"В отчёте: {len(results)}; исключено: {len(excluded)}", flush=True)
+            if not results:
+                print("Нет сервисов с подтверждённой запрошенной веткой", flush=True)
         generated = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
         out_md = Path(args.out).expanduser()
         out_json = Path(args.json).expanduser()
@@ -379,8 +397,7 @@ def main() -> int:
             if r.get("fallback_used") or r["status"] == "SKIPPED":
                 print(f"  {r['note']}")
         print(f"Отчёты: {out_md}, {out_json}")
-        return 1 if any(r["status"] in ("WARNING", "CHECK_HISTORY", "NO_BASELINE", "ERROR")
-                        for r in results) else 0
+        return exit_code
     except (OSError, KeyError, TypeError, ValueError, AuditError) as exc:
         parser.error(str(exc))
         return 2

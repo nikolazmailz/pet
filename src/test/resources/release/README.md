@@ -12,6 +12,7 @@ python3 release_audit.py
 ```bash
 python release_audit.py --release service=release/1.8.0
 python release_audit.py --branch release/1.8.0
+python release_audit.py --branch release/1.8.0 --only-matching
 python release_audit.py --previous service=tag:v1.7.2
 python release_audit.py --no-checkout
 python release_audit.py --repos /path/to/clones
