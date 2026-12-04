@@ -23,12 +23,15 @@ class AuditError(Exception):
 
 
 def git(repo: Path, *args: str, allow_failure: bool = False) -> str | None:
+    print(f"  [{repo.name}] git {' '.join(args)}", flush=True)
     try:
         process = subprocess.run(
             ["git", "-C", str(repo), *args],
             capture_output=True, text=True, encoding="utf-8", errors="replace",
-            check=False,
+            check=False, timeout=180,
         )
+    except subprocess.TimeoutExpired as exc:
+        raise AuditError(f"Git не ответил за 180 секунд: {' '.join(args)}. Проверьте сеть и авторизацию.") from exc
     except FileNotFoundError as exc:
         raise AuditError("git не найден в PATH") from exc
     if process.returncode != 0:
@@ -324,6 +327,7 @@ def main() -> int:
     args = parser.parse_args()
     try:
         base = args.repos.expanduser().resolve()
+        print(f"Поиск репозиториев: {base}", flush=True)
         cfg = json.loads(args.config.read_text(encoding="utf-8")) if args.config else {}
         repositories = []
         for directory in discover_repositories(base):
@@ -341,10 +345,17 @@ def main() -> int:
         unknown = (set(current_overrides) | set(previous_overrides)) - set(names)
         if unknown:
             raise AuditError(f"Неизвестные сервисы: {', '.join(sorted(unknown))}")
-        results = [audit_one(repo, base, cfg.get("release_pattern", DEFAULT_PATTERN),
-                             current_overrides, previous_overrides, not args.no_fetch, not args.no_checkout,
-                             "strict" if args.strict else "fallback" if args.fallback else "skip")
-                   for repo in repositories]
+        print(f"Найдено репозиториев: {len(repositories)}", flush=True)
+        results = []
+        for index, repo in enumerate(repositories, 1):
+            print(f"\n[{index}/{len(repositories)}] {repo['name']}", flush=True)
+            result = audit_one(repo, base, cfg.get("release_pattern", DEFAULT_PATTERN),
+                               current_overrides, previous_overrides, not args.no_fetch, not args.no_checkout,
+                               "strict" if args.strict else "fallback" if args.fallback else "skip")
+            results.append(result)
+            print(f"  Результат: {result['status']}", flush=True)
+            if result.get("error") or result.get("note"):
+                print(f"  {result.get('error') or result.get('note')}", flush=True)
         generated = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
         out_md = Path(args.out).expanduser()
         out_json = Path(args.json).expanduser()
