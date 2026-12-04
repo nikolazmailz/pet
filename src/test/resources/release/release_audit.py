@@ -136,7 +136,7 @@ def audit_one(cfg: dict[str, Any], base: Path, global_pattern: str,
         if git(repo, "rev-parse", "--is-inside-work-tree") != "true":
             raise AuditError("Папка не является рабочей копией Git")
         if fetch:
-            git(repo, "fetch", "--prune", "--tags", remote)
+            git(repo, "fetch", "--prune", "--no-tags", remote)
         try:
             pattern = re.compile(cfg.get("release_pattern", global_pattern))
         except re.error as exc:
