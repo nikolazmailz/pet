@@ -25,7 +25,6 @@ class AuditError(Exception):
 def git(repo: Path, *args: str, allow_failure: bool = False) -> str | None:
     print(f"  [{repo.name}] git {' '.join(args)}", flush=True)
     try:
-        print(f"[{repo.name}] git {' '.join(args)}", flush=True)
         process = subprocess.run(
             ["git", "-C", str(repo), *args],
             capture_output=True, text=True, encoding="utf-8", errors="replace",
@@ -313,6 +312,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Проверка релизных веток в нескольких репозиториях")
     parser.add_argument("--repos", type=Path, default=Path(__file__).resolve().parent, help="Каталог с клонами")
     parser.add_argument("--config", type=Path, help="Необязательные настройки")
+    parser.add_argument("--service", action="append", default=[], metavar="NAME",
+                        help="Обрабатывать только указанный сервис; можно повторять")
     parser.add_argument("--branch", help="Одна релизная ветка для всех сервисов")
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--fallback", action="store_true", help="Если запрошенной ветки нет, выбрать последнюю релизную")
@@ -340,13 +341,20 @@ def main() -> int:
         if len(names) != len(set(names)):
             raise AuditError("Имена сервисов должны быть уникальными")
         current_overrides = overrides_from_args(args.release)
-        if args.branch:
-            current_overrides = {**dict.fromkeys(names, args.branch), **current_overrides}
         previous_overrides = overrides_from_args(args.previous)
-        unknown = (set(current_overrides) | set(previous_overrides)) - set(names)
+        selected = set(args.service)
+        unknown = (selected | set(current_overrides) | set(previous_overrides)) - set(names)
         if unknown:
             raise AuditError(f"Неизвестные сервисы: {', '.join(sorted(unknown))}")
         print(f"Найдено репозиториев: {len(repositories)}", flush=True)
+        if selected:
+            outside = (set(current_overrides) | set(previous_overrides)) - selected
+            if outside:
+                raise AuditError(f"Переопределения для невыбранных сервисов: {', '.join(sorted(outside))}")
+            repositories = [repo for repo in repositories if repo["name"] in selected]
+        if args.branch:
+            current_overrides = {**dict.fromkeys((repo["name"] for repo in repositories), args.branch), **current_overrides}
+        print(f"Выбрано для обработки: {len(repositories)}", flush=True)
         results = []
         for index, repo in enumerate(repositories, 1):
             print(f"\n[{index}/{len(repositories)}] {repo['name']}", flush=True)
