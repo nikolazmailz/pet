@@ -25,6 +25,7 @@ class AuditError(Exception):
 def git(repo: Path, *args: str, allow_failure: bool = False) -> str | None:
     print(f"  [{repo.name}] git {' '.join(args)}", flush=True)
     try:
+        print(f"[{repo.name}] git {' '.join(args)}", flush=True)
         process = subprocess.run(
             ["git", "-C", str(repo), *args],
             capture_output=True, text=True, encoding="utf-8", errors="replace",
