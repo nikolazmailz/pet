@@ -1,0 +1,23 @@
+{
+  "release_pattern": "^release[/_-]v?(?P<version>\\d+(?:\\.\\d+){1,3})$",
+  "repositories": [
+    {
+      "name": "srhr-ms-payavg",
+      "path": "./repos/srhr-ms-payavg",
+      "remote": "origin"
+    },
+    {
+      "name": "srhr-ms-sys-org-structure",
+      "path": "./repos/srhr-ms-sys-org-structure",
+      "remote": "origin",
+      "current": "release/2.4.0",
+      "previous": "release/2.3.0"
+    },
+    {
+      "name": "srhr-ms-estaff",
+      "path": "./repos/srhr-ms-estaff",
+      "remote": "origin",
+      "previous": "tag:v1.12.0"
+    }
+  ]
+}
