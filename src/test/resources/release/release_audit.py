@@ -173,7 +173,7 @@ def audit_one(cfg: dict[str, Any], base: Path, global_pattern: str,
         if checkout:
             if current_name not in remote_branches(repo, remote):
                 raise AuditError("Для переключения нужна удалённая ветка, не тег или SHA")
-            if git(repo, "status", "--porcelain"):
+            if git(repo, "status", "--porcelain", "--untracked-files=no"):
                 raise AuditError("Есть локальные изменения; переключение пропущено")
             local_ref = f"refs/heads/{current_name}"
             if git(repo, "rev-parse", "--verify", local_ref, allow_failure=True):
