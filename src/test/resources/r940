@@ -1,0 +1,35 @@
+srhr-ms-sys-delegation
+#На разных плечах названия топиков должны отличаться
+KAFKA_TOPIC_NAME_TO_DELEGATION_MANAGEMENT=srhr-delegation-s2b
+KAFKA_TOPIC_NAME_FROM_DELEGATION_MANAGEMENT=srhr-delegation-b2s
+KAFKA_TOPIC_NAME_EXTERNAL_STAFF_EVENT=
+
+srhr-ms-delegation-management
+#На разных плечах названия топиков должны отличаться
+KAFKA_TOPIC_NAME_TO_EASUP=srhr.delegation_management.to.easup
+KAFKA_TOPIC_NAME_FROM_EASUP=srhr.delegation_management.from.easup
+KAFKA_TOPIC_NAME_SYNC_TO_SYS_DELEGATION=srhr-delegation-s2b
+KAFKA_TOPIC_NAME_SYNC_FROM_SYS_DELEGATION=srhr-delegation-b2s
+
+srhr-ms-delegation-management
+#На разных плечах названия топиков должны отличаться
+KAFKA_TOPIC_NAME_TO_EASUP=srhr.delegation_management.to.easup
+KAFKA_TOPIC_NAME_FROM_EASUP=srhr.delegation_management.from.easup
+
+srhr-ms-notification-integration
+# На разных стендах названия топиков могут отличаться
+UNP_KAFKA_TOPIC_NAME_MESSAGE=unp-gateway-message-topic
+UNP_KAFKA_TOPIC_NAME_BROADCAST=unp-gateway-broadcast-topic
+UNP_KAFKA_TOPIC_NAME_STATUSES=unp-statuses-topic
+
+srhr-ms-salary-debt
+#На разных плечах названия топиков должны отличаться
+KAFKA_TOPIC_NAME_TO_EASUP=srhr.salarydebt.to.easup
+KAFKA_TOPIC_NAME_FROM_EASUP=srhr.salarydebt.from.easup
+
+srhr-ms-salary-debt-rest
+#На разных плечах названия топиков должны отличаться
+KAFKA_TOPIC_NAME_TO_EASUP=srhr.salarydebt.to.easup
+KAFKA_TOPIC_NAME_FROM_EASUP=srhr.salarydebt.from.easup
+
+
