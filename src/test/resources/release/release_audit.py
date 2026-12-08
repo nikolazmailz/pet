@@ -83,13 +83,13 @@ def commits(repo: Path, range_spec: str, *flags: str) -> list[dict[str, str]]:
     record_sep = "\x1e"
     field_sep = "\x1f"
     output = git(repo, "log", "--reverse", *flags,
-                 f"--format=%h%x1f%s%x1f%an%x1f%aI%x1e", range_spec) or ""
+                 "--format=%h%x1f%s%x1f%an%x1f%aI%x1f%P%x1f%b%x1e", range_spec) or ""
     items: list[dict[str, str]] = []
     for record in output.split(record_sep):
-        fields = record.strip().split(field_sep)
-        if len(fields) == 4 and fields[0]:
+        fields = record.strip("\r\n").split(field_sep, 5)
+        if len(fields) == 6 and fields[0]:
             items.append({"sha": fields[0], "subject": fields[1],
-                          "author": fields[2], "date": fields[3]})
+                          "author": fields[2], "date": fields[3], "parents": fields[4], "body": fields[5]})
     return items
 
 
@@ -230,6 +230,41 @@ def audit_one(cfg: dict[str, Any], base: Path, global_pattern: str,
         return result
 
 
+TASK_PATTERN = re.compile(r"(?<![A-Z0-9_])[A-Z][A-Z0-9_]*-[0-9]+(?![A-Z0-9_])", re.IGNORECASE)
+
+
+def load_tasks(path: Path) -> dict[str, set[str]]:
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(raw, dict):
+        raise AuditError("Файл задач должен содержать объект service: [task, ...]")
+    result = {}
+    for service, tasks in raw.items():
+        if not isinstance(tasks, list) or any(not isinstance(t, str) or not TASK_PATTERN.fullmatch(t.strip()) for t in tasks):
+            raise AuditError(f"Некорректный список задач сервиса {service}")
+        result[service] = {t.strip().upper() for t in tasks}
+    return result
+
+
+def audit_tasks(result: dict[str, Any], allowed: set[str]) -> None:
+    if "new_commits" not in result:
+        return
+    audit = {"allowed_tasks": sorted(allowed), "matched": [], "unexpected": [],
+             "no_task": [], "merge": []}
+    found = set()
+    for commit in result["new_commits"]:
+        ids = {m.group().upper() for m in TASK_PATTERN.finditer(commit["subject"] + "\n" + commit.get("body", ""))}
+        item = {**commit, "task_ids": sorted(ids), "unexpected_tasks": sorted(ids - allowed)}
+        if len(commit.get("parents", "").split()) > 1:
+            audit["merge"].append(item)
+            continue
+        found.update(ids & allowed)
+        category = "no_task" if not ids else "unexpected" if ids - allowed else "matched"
+        audit[category].append(item)
+    audit["missing_tasks"] = sorted(allowed - found)
+    audit["status"] = "WARNING" if audit["unexpected"] or audit["no_task"] or audit["missing_tasks"] else "OK"
+    result["task_audit"] = audit
+
+
 def esc_md(value: object) -> str:
     return str(value).replace("|", "\\|").replace("\n", " ").replace("\r", " ")
 
@@ -247,6 +282,13 @@ def render_md(results: list[dict[str, Any]], generated: str) -> str:
                   "`WARNING` — возможны не перенесённые изменения; "
                   "`CHECK_HISTORY` — история отличается, но неповторяющихся патчей (без merge) не найдено; "
                   "`NO_BASELINE` — предыдущая версия неизвестна; `SKIPPED` — запрошенная ветка отсутствует; `ERROR` — ошибка проверки.", ""])
+    if any("task_audit" in r for r in results):
+        lines.extend(["## Проверка задач релиза", "", "| Сервис | По задачам | Чужие задачи | Без задачи | Merge | Задачи без коммитов |", "|---|---:|---:|---:|---:|---:|"])
+        for r in results:
+            a = r.get("task_audit")
+            if a is not None:
+                lines.append("| " + " | ".join(esc_md(x) for x in (r["service"], len(a["matched"]), len(a["unexpected"]), len(a["no_task"]), len(a["merge"]), len(a["missing_tasks"]))) + " |")
+        lines.append("")
     for r in results:
         lines.extend([f"## {esc_md(r['service'])}", ""])
         if r["status"] == "ERROR":
@@ -276,6 +318,17 @@ def render_md(results: list[dict[str, Any]], generated: str) -> str:
                           f"**{len(r['missing_patch_commits'])}**. "
                           "Cherry-pick может менять SHA, поэтому расхождение истории "
                           "само по себе не доказывает потерю изменения.", ""])
+        if "task_audit" in r:
+            a = r["task_audit"]
+            for key, heading in (("unexpected", "Коммиты с посторонними задачами"), ("no_task", "Коммиты без номера задачи"), ("merge", "Merge-коммиты для отдельной проверки"), ("matched", "Коммиты по согласованным задачам")):
+                lines.extend([f"### {heading} ({len(a[key])})", ""])
+                for c in a[key]:
+                    extra = "; посторонние задачи: " + ", ".join(c["unexpected_tasks"]) if c["unexpected_tasks"] else ""
+                    lines.append(f"- `{c['sha']}` — {esc_md(c['subject'])}{esc_md(extra)}")
+                if not a[key]:
+                    lines.append("Нет.")
+                lines.append("")
+            lines.extend(["Задачи без найденных коммитов: " + (", ".join(a["missing_tasks"]) or "нет"), ""])
         lines.extend(["### Коммиты нового релиза относительно предыдущего", ""])
         if not r["new_commits"]:
             lines.extend(["Новых коммитов нет.", ""])
@@ -332,6 +385,7 @@ def main() -> int:
                         help="Указать предыдущий релиз (для тега: tag:v1.2.3)")
     parser.add_argument("--no-fetch", action="store_true", help="Не обновлять remote-tracking ветки")
     modes.add_argument("--only-matching", action="store_true", help="В отчёт включать только сервисы с веткой --branch")
+    parser.add_argument("--tasks", type=Path, help="JSON со списком разрешённых задач по сервисам")
     args = parser.parse_args()
     if args.only_matching and not args.branch:
         parser.error("--only-matching требует --branch")
@@ -341,6 +395,7 @@ def main() -> int:
         base = args.repos.expanduser().resolve()
         print(f"Поиск репозиториев: {base}", flush=True)
         cfg = json.loads(args.config.read_text(encoding="utf-8")) if args.config else {}
+        tasks = load_tasks(args.tasks) if args.tasks else None
         repositories = []
         for directory in discover_repositories(base):
             settings = cfg.get("services", {}).get(directory.name, {})
@@ -372,11 +427,13 @@ def main() -> int:
                                current_overrides, previous_overrides, not args.no_fetch, not args.no_checkout,
                                "strict" if args.strict else "fallback" if args.fallback else "skip",
                                args.branch if args.only_matching else None)
+            if tasks is not None:
+                audit_tasks(result, tasks.get(repo["name"], set()))
             results.append(result)
             print(f"  Результат: {result['status']}", flush=True)
             if result.get("error") or result.get("note"):
                 print(f"  {result.get('error') or result.get('note')}", flush=True)
-        exit_code = 1 if any(r["status"] in ("WARNING", "CHECK_HISTORY", "NO_BASELINE", "ERROR") for r in results) else 0
+        exit_code = 1 if any(r["status"] in ("WARNING", "CHECK_HISTORY", "NO_BASELINE", "ERROR") for r in results) or any(r.get("task_audit", {}).get("status") == "WARNING" for r in results) else 0
         if args.only_matching:
             excluded = [r for r in results if r.get("branch_matches") is not True]
             results = [r for r in results if r.get("branch_matches") is True]
