@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import html
 import json
 import re
 import subprocess
@@ -248,6 +249,7 @@ def extract_task_ids(text: str) -> set[str]:
 
 # Bare task numbers must be separate tokens, not parts of versions or words.
 BARE_TASK_PATTERN = re.compile(r"(?<![\w.])[0-9]+(?![\w.])")
+PR_NUMBER_PATTERN = re.compile(r"#\s*[0-9]+\b")
 
 
 def task_number(task_id: str) -> str:
@@ -255,6 +257,7 @@ def task_number(task_id: str) -> str:
 
 
 def extract_commit_task_numbers(text: str, allowed_numbers: set[str]) -> set[str]:
+    text = PR_NUMBER_PATTERN.sub(" ", text)
     explicit = extract_task_ids(text)
     numbers = {task_number(task) for task in explicit}
     remaining = TASK_PATTERN.sub(" ", text)
@@ -286,7 +289,7 @@ def load_tasks(path: Path) -> dict[str, set[str]]:
 def audit_tasks(result: dict[str, Any], allowed: set[str], configured: bool = True) -> None:
     if "new_commits" not in result:
         return
-    audit = {"service_configured": configured, "allowed_tasks": sorted(allowed), "matched": [], "unexpected": [],
+    audit = {"service_configured": configured, "matched": [], "unexpected": [],
              "no_task": [], "merge": []}
     found = set()
     allowed_numbers = {task_number(task) for task in allowed}
@@ -299,12 +302,13 @@ def audit_tasks(result: dict[str, Any], allowed: set[str], configured: bool = Tr
         unexpected_ids = {task for task in explicit if task_number(task) in unexpected}
         unexpected_ids.update(unexpected - {task_number(task) for task in unexpected_ids})
         item = {**commit, "task_ids": sorted(ids | unexpected_ids),
-                "task_numbers": sorted(numbers), "unexpected_tasks": sorted(unexpected_ids)}
+                "task_numbers": sorted(numbers), "matched_tasks": sorted(ids),
+                "unexpected_tasks": sorted(unexpected_ids)}
         if len(commit.get("parents", "").split()) > 1:
             audit["merge"].append(item)
             continue
         found.update(ids)
-        category = "no_task" if not numbers else "unexpected" if unexpected else "matched"
+        category = "matched" if ids else "unexpected" if numbers else "no_task"
         audit[category].append(item)
     audit["missing_tasks"] = sorted(allowed - found)
     audit["status"] = "WARNING" if not configured or audit["unexpected"] or audit["no_task"] or audit["missing_tasks"] else "OK"
@@ -313,6 +317,31 @@ def audit_tasks(result: dict[str, Any], allowed: set[str], configured: bool = Tr
 
 def esc_md(value: object) -> str:
     return str(value).replace("|", "\\|").replace("\n", " ").replace("\r", " ")
+
+
+def append_commit_block(lines: list[str], heading: str,
+                        commits: list[dict[str, Any]], *,
+                        show_author: bool = False, show_unexpected: bool = False,
+                        footer: str = "") -> None:
+    """Render a closed-by-default HTML block inside Markdown."""
+    escape = html.escape
+    lines.extend(["<details>", f"<summary>{escape(heading)} ({len(commits)})</summary>", ""])
+    if commits:
+        lines.append("<ul>")
+        for commit in commits:
+            extra = ""
+            if show_unexpected and commit.get("unexpected_tasks"):
+                extra += "; посторонние задачи: " + ", ".join(commit["unexpected_tasks"])
+            if show_author:
+                extra += f" ({commit.get('author', '')}, {commit.get('date', '')[:10]})"
+            lines.append(f"<li><code>{escape(commit['sha'])}</code> — "
+                         f"{escape(commit['subject'] + extra)}</li>")
+        lines.append("</ul>")
+    else:
+        lines.append("<p>Нет.</p>")
+    if footer:
+        lines.append(f"<p>{escape(footer)}</p>")
+    lines.extend(["</details>", ""])
 
 
 def render_md(results: list[dict[str, Any]], generated: str) -> str:
@@ -359,35 +388,18 @@ def render_md(results: list[dict[str, Any]], generated: str) -> str:
                       f"Только в предыдущем: {r['previous_only_count']}; "
                       f"только в новом: {r['current_only_count']}.", ""])
         if r["previous_only_count"]:
-            lines.extend(["### Коммиты предыдущего релиза, которых нет в новой истории", ""])
-            for commit in r["previous_only_commits"]:
-                lines.append(f"- `{commit['sha']}` — {esc_md(commit['subject'])}")
-            lines.extend(["", "Неповторяющиеся патчи среди них (без merge): "
-                          f"**{len(r['missing_patch_commits'])}**. "
-                          "Cherry-pick может менять SHA, поэтому расхождение истории "
-                          "само по себе не доказывает потерю изменения.", ""])
+            append_commit_block(lines, "Коммиты предыдущего релиза, которых нет в новой истории",
+                                r["previous_only_commits"],
+                                footer=f"Неповторяющиеся патчи (без merge): {len(r['missing_patch_commits'])}. "
+                                "Cherry-pick может менять SHA; расхождение истории не доказывает потерю изменения.")
         if "task_audit" in r:
             a = r["task_audit"]
-            lines.extend(["Разрешённые задачи из JSON: " + (", ".join(a["allowed_tasks"]) or "нет"), ""])
             if not a["service_configured"]:
                 lines.extend(["**Внимание:** сервис отсутствует в файле задач. Все найденные номера считаются неразрешёнными; проверьте название сервиса.", ""])
             for key, heading in (("unexpected", "Коммиты с посторонними задачами"), ("no_task", "Коммиты без номера задачи"), ("merge", "Merge-коммиты для отдельной проверки"), ("matched", "Коммиты по согласованным задачам")):
-                lines.extend([f"### {heading} ({len(a[key])})", ""])
-                for c in a[key]:
-                    extra = "; посторонние задачи: " + ", ".join(c["unexpected_tasks"]) if c["unexpected_tasks"] else ""
-                    lines.append(f"- `{c['sha']}` — {esc_md(c['subject'])}{esc_md(extra)}")
-                if not a[key]:
-                    lines.append("Нет.")
-                lines.append("")
+                append_commit_block(lines, heading, a[key], show_unexpected=key != "matched")
             lines.extend(["Задачи без найденных коммитов: " + (", ".join(a["missing_tasks"]) or "нет"), ""])
-        lines.extend(["### Коммиты нового релиза относительно предыдущего", ""])
-        if not r["new_commits"]:
-            lines.extend(["Новых коммитов нет.", ""])
-        else:
-            for commit in r["new_commits"]:
-                lines.append(f"- `{commit['sha']}` — {esc_md(commit['subject'])} "
-                             f"({esc_md(commit['author'])}, {commit['date'][:10]})")
-            lines.append("")
+        append_commit_block(lines, "Все коммиты нового релиза", r["new_commits"], show_author=True)
     lines.extend(["---", "",
                   "Важно: определение 'последней' ветки выполнено по числовой версии "
                   "в её имени, а не по факту деплоя. "
