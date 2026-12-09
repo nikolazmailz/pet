@@ -195,6 +195,9 @@ def audit_one(cfg: dict[str, Any], base: Path, global_pattern: str,
             lower = [item for item in candidates if version_key(item[1]) < current_key]
             if lower:
                 prev_name = lower[-1][0]
+        if not prev_name and "master" in branches:
+            prev_name = "master"
+            result["baseline_fallback"] = True
         current_sha = git(repo, "rev-parse", f"{current_ref}^{{commit}}")
         current_ref = current_sha
         result.update({"current": current_label, "current_sha": current_sha,
@@ -202,7 +205,7 @@ def audit_one(cfg: dict[str, Any], base: Path, global_pattern: str,
                        "pom_version": maven_project_version(repo, current_ref),
                        "previous": prev_name})
         if not prev_name:
-            result.update({"status": "NO_BASELINE", "note": "Нет предыдущей ветки/тега. Укажите previous."})
+            result.update({"status": "NO_BASELINE", "note": "Нет предыдущей релизной ветки и ветки master. Укажите previous."})
             return result
         previous_ref, previous_label = resolve(repo, remote, prev_name)
         result["previous"] = previous_label
@@ -304,6 +307,8 @@ def render_md(results: list[dict[str, Any]], generated: str) -> str:
                       (f" (`{r['previous_sha'][:12]}`)" if r.get("previous_sha") else ""),
                       f"- Версия из ветки: `{r.get('branch_version') or 'не определена'}`; "
                       f"из корневого pom.xml: `{r.get('pom_version') or 'не определена'}`", ""])
+        if r.get("baseline_fallback"):
+            lines.extend(["Предыдущая релизная ветка не найдена; сравнение выполнено с master.", ""])
         if r["status"] == "NO_BASELINE":
             lines.extend([r["note"], ""])
             continue
