@@ -246,6 +246,25 @@ def extract_task_ids(text: str) -> set[str]:
     return {m.group().upper() for m in TASK_PATTERN.finditer(text)}
 
 
+# Bare task numbers must be separate tokens, not parts of versions or words.
+BARE_TASK_PATTERN = re.compile(r"(?<![\w.])[0-9]+(?![\w.])")
+
+
+def task_number(task_id: str) -> str:
+    return task_id.rsplit("-", 1)[-1]
+
+
+def extract_commit_task_numbers(text: str, allowed_numbers: set[str]) -> set[str]:
+    explicit = extract_task_ids(text)
+    numbers = {task_number(task) for task in explicit}
+    remaining = TASK_PATTERN.sub(" ", text)
+    # Short bare numbers are ambiguous (HTTP statuses, versions, etc.).
+    # Recognize them only if explicitly listed in this service's tasks.
+    numbers.update(n for n in BARE_TASK_PATTERN.findall(remaining)
+                   if len(n) >= 4 or n in allowed_numbers)
+    return numbers
+
+
 def load_tasks(path: Path) -> dict[str, set[str]]:
     raw = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(raw, dict):
@@ -254,7 +273,7 @@ def load_tasks(path: Path) -> dict[str, set[str]]:
     for service, tasks in raw.items():
         if not isinstance(tasks, list):
             raise AuditError(f"Некорректный список задач сервиса {service}")
-        name = service.strip()
+        name = service.strip().casefold()
         allowed = result.setdefault(name, set())
         for task in tasks:
             ids = extract_task_ids(task) if isinstance(task, str) else set()
@@ -264,23 +283,31 @@ def load_tasks(path: Path) -> dict[str, set[str]]:
     return result
 
 
-def audit_tasks(result: dict[str, Any], allowed: set[str]) -> None:
+def audit_tasks(result: dict[str, Any], allowed: set[str], configured: bool = True) -> None:
     if "new_commits" not in result:
         return
-    audit = {"allowed_tasks": sorted(allowed), "matched": [], "unexpected": [],
+    audit = {"service_configured": configured, "allowed_tasks": sorted(allowed), "matched": [], "unexpected": [],
              "no_task": [], "merge": []}
     found = set()
+    allowed_numbers = {task_number(task) for task in allowed}
     for commit in result["new_commits"]:
-        ids = extract_task_ids(commit["subject"] + "\n" + commit.get("body", ""))
-        item = {**commit, "task_ids": sorted(ids), "unexpected_tasks": sorted(ids - allowed)}
+        text = commit["subject"] + "\n" + commit.get("body", "")
+        numbers = extract_commit_task_numbers(text, allowed_numbers)
+        explicit = extract_task_ids(text)
+        ids = {task for task in allowed if task_number(task) in numbers}
+        unexpected = numbers - allowed_numbers
+        unexpected_ids = {task for task in explicit if task_number(task) in unexpected}
+        unexpected_ids.update(unexpected - {task_number(task) for task in unexpected_ids})
+        item = {**commit, "task_ids": sorted(ids | unexpected_ids),
+                "task_numbers": sorted(numbers), "unexpected_tasks": sorted(unexpected_ids)}
         if len(commit.get("parents", "").split()) > 1:
             audit["merge"].append(item)
             continue
-        found.update(ids & allowed)
-        category = "no_task" if not ids else "unexpected" if ids - allowed else "matched"
+        found.update(ids)
+        category = "no_task" if not numbers else "unexpected" if unexpected else "matched"
         audit[category].append(item)
     audit["missing_tasks"] = sorted(allowed - found)
-    audit["status"] = "WARNING" if audit["unexpected"] or audit["no_task"] or audit["missing_tasks"] else "OK"
+    audit["status"] = "WARNING" if not configured or audit["unexpected"] or audit["no_task"] or audit["missing_tasks"] else "OK"
     result["task_audit"] = audit
 
 
@@ -341,6 +368,9 @@ def render_md(results: list[dict[str, Any]], generated: str) -> str:
                           "само по себе не доказывает потерю изменения.", ""])
         if "task_audit" in r:
             a = r["task_audit"]
+            lines.extend(["Разрешённые задачи из JSON: " + (", ".join(a["allowed_tasks"]) or "нет"), ""])
+            if not a["service_configured"]:
+                lines.extend(["**Внимание:** сервис отсутствует в файле задач. Все найденные номера считаются неразрешёнными; проверьте название сервиса.", ""])
             for key, heading in (("unexpected", "Коммиты с посторонними задачами"), ("no_task", "Коммиты без номера задачи"), ("merge", "Merge-коммиты для отдельной проверки"), ("matched", "Коммиты по согласованным задачам")):
                 lines.extend([f"### {heading} ({len(a[key])})", ""])
                 for c in a[key]:
@@ -417,6 +447,10 @@ def main() -> int:
         print(f"Поиск репозиториев: {base}", flush=True)
         cfg = json.loads(args.config.read_text(encoding="utf-8")) if args.config else {}
         tasks = load_tasks(args.tasks) if args.tasks else None
+        if tasks is not None:
+            print(f"Файл задач: {args.tasks.resolve()}", flush=True)
+            for service, allowed in sorted(tasks.items()):
+                print(f"  JSON: {service}: {', '.join(sorted(allowed)) or 'нет задач'}", flush=True)
         repositories = []
         for directory in discover_repositories(base):
             settings = cfg.get("services", {}).get(directory.name, {})
@@ -426,6 +460,10 @@ def main() -> int:
         names = [repo["name"] for repo in repositories]
         if len(names) != len(set(names)):
             raise AuditError("Имена сервисов должны быть уникальными")
+        if tasks is not None:
+            unmatched = set(tasks) - {name.strip().casefold() for name in names}
+            if unmatched:
+                print(f"WARNING: Сервисы из JSON не найдены среди репозиториев: {', '.join(sorted(unmatched))}", flush=True)
         current_overrides = overrides_from_args(args.release)
         previous_overrides = overrides_from_args(args.previous)
         selected = set(args.service)
@@ -449,7 +487,13 @@ def main() -> int:
                                "strict" if args.strict else "fallback" if args.fallback else "skip",
                                args.branch if args.only_matching else None)
             if tasks is not None:
-                audit_tasks(result, tasks.get(repo["name"], set()))
+                key = repo["name"].strip().casefold()
+                if "new_commits" in result:
+                    allowed = tasks.get(key, set())
+                    print(f"  Разрешённые задачи: {', '.join(sorted(allowed)) or 'нет'}", flush=True)
+                    if key not in tasks:
+                        print(f"  WARNING: Сервис {repo['name']} отсутствует в файле задач", flush=True)
+                    audit_tasks(result, allowed, configured=key in tasks)
             results.append(result)
             print(f"  Результат: {result['status']}", flush=True)
             if result.get("error") or result.get("note"):
