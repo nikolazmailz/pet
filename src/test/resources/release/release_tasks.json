@@ -1,0 +1,13 @@
+{
+  "srhr-ms-sys-org-structure": [
+    "SRHR-1234",
+    "SRHR-1235"
+  ],
+  "srhr-ms-sys-payavg": [
+    "SRHR-1234",
+    "SRHR-5678"
+  ],
+  "srhr-mod-commons": [
+    "SRHR-9012"
+  ]
+}
