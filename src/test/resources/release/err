@@ -1,49 +1,5 @@
-srhr-cert-monitor
-srhr-consent-personal-information
-srhr-consent-personal-information-rest
-srhr-mod-commons (srhr-backend)
-srhr-ms-bscs-integration
-srhr-ms-easup-integration
-srhr-ms-filestorage
-srhr-ms-manage-console-rest
-srhr-ms-master-data-integration
-srhr-ms-osrf-integration
-srhr-ms-payavg
-srhr-ms-payavg-rest
-srhr-ms-paystub
-srhr-ms-paystub-rest
-srhr-ms-requisition
-srhr-ms-requisition-rest
-srhr-ms-salarychange
-srhr-ms-salarychange-rest
-srhr-ms-schedule-holiday
-srhr-ms-schedule-holiday-rest
-srhr-ms-staff-info
-srhr-ms-sys-housekeep
-srhr-ms-sys-metric
-srhr-ms-sys-metric-rest
-srhr-ms-task-blocker
-srhr-ms-team-calendar
-srhr-ms-team-calendar-rest
-srhr-ms-timesheet
-srhr-ms-timesheet-rest
-srhr-ms-tsrm-integration
-srhr-ms-tsrm-integration
-srhr-ms-userinfo-file-rest
-srhr-ms-userinfo-rest
-srhr-ms-userphoto
-srhr-ms-userphoto-rest
-srhr-ms-vacationreq
-srhr-ms-vacationreq-rest
-srhr-ms-works-schedule
-srhr-ms-works-schedule-rest
-srhr-ms-yearbonus
-srhr-ms-yearbonus-rest
-srhr-prometheus-plan-b
-srhr-servicemesh
-srhr-services
-srhr-swaggers
-srhr-tyk-filegw
-tsam-agent
-tslg-agent
-srhr-ms-sys-delegation
+srhr-ms-sys-org-structure
+Новый: release/9.4.0 (166d03617d98)
+Предыдущий: не найден
+Версия из ветки: 9.4.0; из корневого pom.xml: 9.4.0
+Нет предыдущей ветки/тега. Укажите previous.
