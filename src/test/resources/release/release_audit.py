@@ -242,15 +242,25 @@ def audit_one(cfg: dict[str, Any], base: Path, global_pattern: str,
 TASK_PATTERN = re.compile(r"(?<![A-Z0-9_])[A-Z][A-Z0-9_]*-[0-9]+(?![A-Z0-9_])", re.IGNORECASE)
 
 
+def extract_task_ids(text: str) -> set[str]:
+    return {m.group().upper() for m in TASK_PATTERN.finditer(text)}
+
+
 def load_tasks(path: Path) -> dict[str, set[str]]:
     raw = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(raw, dict):
         raise AuditError("Файл задач должен содержать объект service: [task, ...]")
     result = {}
     for service, tasks in raw.items():
-        if not isinstance(tasks, list) or any(not isinstance(t, str) or not TASK_PATTERN.fullmatch(t.strip()) for t in tasks):
+        if not isinstance(tasks, list):
             raise AuditError(f"Некорректный список задач сервиса {service}")
-        result[service] = {t.strip().upper() for t in tasks}
+        name = service.strip()
+        allowed = result.setdefault(name, set())
+        for task in tasks:
+            ids = extract_task_ids(task) if isinstance(task, str) else set()
+            if not ids:
+                raise AuditError(f"Не найден номер задачи для сервиса {service}: {task!r}")
+            allowed.update(ids)
     return result
 
 
@@ -261,7 +271,7 @@ def audit_tasks(result: dict[str, Any], allowed: set[str]) -> None:
              "no_task": [], "merge": []}
     found = set()
     for commit in result["new_commits"]:
-        ids = {m.group().upper() for m in TASK_PATTERN.finditer(commit["subject"] + "\n" + commit.get("body", ""))}
+        ids = extract_task_ids(commit["subject"] + "\n" + commit.get("body", ""))
         item = {**commit, "task_ids": sorted(ids), "unexpected_tasks": sorted(ids - allowed)}
         if len(commit.get("parents", "").split()) > 1:
             audit["merge"].append(item)
