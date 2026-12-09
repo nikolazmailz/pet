@@ -22,7 +22,7 @@ class AuditError(Exception):
     pass
 
 
-def git(repo: Path, *args: str, allow_failure: bool = False) -> str | None:
+def git(repo: Path, *args: str, allow_failure: bool = False, raw: bool = False) -> str | None:
     print(f"  [{repo.name}] git {' '.join(args)}", flush=True)
     try:
         process = subprocess.run(
@@ -39,7 +39,7 @@ def git(repo: Path, *args: str, allow_failure: bool = False) -> str | None:
             return None
         message = (process.stderr or process.stdout).strip()
         raise AuditError(f"git {' '.join(args)}: {message}")
-    return process.stdout.strip()
+    return process.stdout if raw else process.stdout.strip()
 
 
 def parse_version(branch: str, pattern: re.Pattern[str]) -> tuple[int, ...] | None:
@@ -83,13 +83,17 @@ def commits(repo: Path, range_spec: str, *flags: str) -> list[dict[str, str]]:
     record_sep = "\x1e"
     field_sep = "\x1f"
     output = git(repo, "log", "--reverse", *flags,
-                 "--format=%h%x1f%s%x1f%an%x1f%aI%x1f%P%x1f%b%x1e", range_spec) or ""
+                 "--format=%H%x1f%s%x1f%an%x1f%aI%x1f%P%x1f%b%x1e", range_spec, raw=True) or ""
     items: list[dict[str, str]] = []
     for record in output.split(record_sep):
+        if not record.strip("\r\n"):
+            continue
         fields = record.strip("\r\n").split(field_sep, 5)
         if len(fields) == 6 and fields[0]:
             items.append({"sha": fields[0], "subject": fields[1],
                           "author": fields[2], "date": fields[3], "parents": fields[4], "body": fields[5]})
+        else:
+            raise AuditError(f"Не удалось распарсить коммит: {record!r}")
     return items
 
 
@@ -217,6 +221,8 @@ def audit_one(cfg: dict[str, Any], base: Path, global_pattern: str,
         result["current_only_count"] = new_only
         result["new_commits"] = commits(repo, f"{previous_ref}..{current_ref}")
         result["previous_only_commits"] = commits(repo, f"{current_ref}..{previous_ref}")
+        if len(result["new_commits"]) != new_only or len(result["previous_only_commits"]) != old_only:
+            raise AuditError("Количество распарсенных коммитов не совпадает с git rev-list")
         # Detect patch-equivalent non-merge commits copied by cherry-pick/rebase.
         result["missing_patch_commits"] = commits(
             repo, f"{previous_ref}...{current_ref}",
