@@ -123,6 +123,18 @@ def maven_project_version(repo: Path, ref: str) -> str | None:
         return None
 
 
+def maven_commons_version(repo: Path, ref: str) -> str | None:
+    pom = git(repo, "show", f"{ref}:pom.xml", allow_failure=True)
+    if not pom:
+        return None
+    try:
+        root = ET.fromstring(pom)
+        value = root.findtext("./{*}properties/{*}srhr-mod-commons.version")
+        return value.strip() if value and value.strip() else None
+    except ET.ParseError:
+        return None
+
+
 def audit_one(cfg: dict[str, Any], base: Path, global_pattern: str,
               overrides: dict[str, str], previous_overrides: dict[str, str],
               fetch: bool, checkout: bool = True,
@@ -208,6 +220,7 @@ def audit_one(cfg: dict[str, Any], base: Path, global_pattern: str,
         result.update({"current": current_label, "current_sha": current_sha,
                        "branch_version": ".".join(map(str, current_ver)) if current_ver else None,
                        "pom_version": maven_project_version(repo, current_ref),
+                       "srhr_mod_commons_version": maven_commons_version(repo, current_ref),
                        "previous": prev_name})
         if not prev_name:
             result.update({"status": "NO_BASELINE", "note": "Нет предыдущей релизной ветки и ветки master. Укажите previous."})
@@ -346,12 +359,13 @@ def append_commit_block(lines: list[str], heading: str,
 
 def render_md(results: list[dict[str, Any]], generated: str) -> str:
     lines = ["# Release Audit", "", f"Сформировано: {generated}", "",
-             "| Сервис | Предыдущий релиз | Новый релиз | Maven version | Новые коммиты | В предыдущем, но не в новом | Статус |",
-             "|---|---|---|---|---:|---:|---|"]
+             "| Сервис | Предыдущий релиз | Новый релиз | Maven version | srhr-mod-commons.version | Новые коммиты | В предыдущем, но не в новом | Статус |",
+             "|---|---|---|---|---|---:|---:|---|"]
     for r in results:
         lines.append("| " + " | ".join(esc_md(x) for x in (
             r["service"], r.get("previous") or "—", r.get("current") or "—",
-            r.get("pom_version") or "—", r.get("current_only_count", "—"),
+            r.get("pom_version") or "—", r.get("srhr_mod_commons_version") or "—",
+            r.get("current_only_count", "—"),
             r.get("previous_only_count", "—"), r["status"])) + " |")
     lines.extend(["", "Статусы: `OK` — все коммиты предыдущей версии достижимы из новой; "
                   "`WARNING` — возможны не перенесённые изменения; "
@@ -378,7 +392,8 @@ def render_md(results: list[dict[str, Any]], generated: str) -> str:
                       f"- Предыдущий: `{r.get('previous') or 'не найден'}`" +
                       (f" (`{r['previous_sha'][:12]}`)" if r.get("previous_sha") else ""),
                       f"- Версия из ветки: `{r.get('branch_version') or 'не определена'}`; "
-                      f"из корневого pom.xml: `{r.get('pom_version') or 'не определена'}`", ""])
+                      f"из корневого pom.xml: `{r.get('pom_version') or 'не определена'}`",
+                      f"- srhr-mod-commons.version: `{r.get('srhr_mod_commons_version') or 'не определена'}`", ""])
         if r.get("baseline_fallback"):
             lines.extend(["Предыдущая релизная ветка не найдена; сравнение выполнено с master.", ""])
         if r["status"] == "NO_BASELINE":
@@ -396,7 +411,7 @@ def render_md(results: list[dict[str, Any]], generated: str) -> str:
             a = r["task_audit"]
             if not a["service_configured"]:
                 lines.extend(["**Внимание:** сервис отсутствует в файле задач. Все найденные номера считаются неразрешёнными; проверьте название сервиса.", ""])
-            for key, heading in (("unexpected", "Коммиты с посторонними задачами"), ("no_task", "Коммиты без номера задачи"), ("merge", "Merge-коммиты для отдельной проверки"), ("matched", "Коммиты по согласованным задачам")):
+            for key, heading in (("unexpected", "Коммиты с посторонними задачами"), ("no_task", "Коммиты без номера задачи"), ("merge", "Merge-коммиты для отдельной проверки"), ("matched", "Коммиты по задачам")):
                 append_commit_block(lines, heading, a[key], show_unexpected=key != "matched")
             lines.extend(["Задачи без найденных коммитов: " + (", ".join(a["missing_tasks"]) or "нет"), ""])
         append_commit_block(lines, "Все коммиты нового релиза", r["new_commits"], show_author=True)
