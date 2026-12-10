@@ -1,237 +1,232 @@
-{
-  "srhr-mod-commons": [
-    "SRHR-2462",
-    "SRHR-2463",
-    "SRHR-2384",
-    "SRHR-2371",
-    "SRHR-2379",
-    "SRHR-2393",
-    "SRHR-2382",
-    "SRHR-2438",
-    "SRHR-2474",
-    "SRHR-2480",
-    "SRHR-2374",
-    "SRHR-2372",
-    "SRHR-2373",
-    "SRHR-2375",
-    "SRHR-2394",
-    "SRHR-2378",
-    "SRHR-2377",
-    "SRHR-2516",
-    "SRHR-2470",
-    "SRHR-2471",
-    "SRHR-2472",
-    "SRHR-2466",
-    "SRHR-2467",
-    "SRHR-2468",
-    "SRHR-2484",
-    "SRHR-2406",
-    "SRHR-2404",
-    "SRHR-2405",
-    "SRHR-2403",
-    "SRHR-2381",
-    "SRHR-2376",
-    "SRHR-2445",
-    "SRHR-2446",
-    "SRHR-2447",
-    "SRHR-2448",
-    "SRHR-2449",
-    "SRHR-2450",
-    "SRHR-2451",
-    "SRHR-2452",
-    "SRHR-2453",
-    "SRHR-2454",
-    "SRHR-2215",
-    "SRHR-2486",
-    "SRHR-2487",
-    "SRHR-2488",
-    "SRHR-2489",
-    "SRHR-2490"
-  ]
-}
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>ru.ntdev.srhr</groupId>
+        <artifactId>srhr-backend</artifactId>
+        <version>9.1.0-SNAPSHOT</version>
+        <relativePath/>
+    </parent>
 
+    <groupId>ru.ntdev</groupId>
+    <artifactId>srhr-ms-filestorage</artifactId>
+    <version>9.4.0</version>
+    <name>srhr-ms-filestorage</name>
+    <description>srhr-ms-filestorage</description>
+    <url/>
 
+    <properties>
+        <java.version>17</java.version>
+        <maven.compiler.source>17</maven.compiler.source>
+        <maven.compiler.target>17</maven.compiler.target>
+        <srhr-mod-commons.version>9.4.0-SNAPSHOT</srhr-mod-commons.version>
+    </properties>
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-jpa</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-jdbc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.liquibase</groupId>
+            <artifactId>liquibase-core</artifactId>
+        </dependency>
 
-srhr-mod-commons
-Новый: release/9.4.0 (84194ef12a7b)
-Предыдущий: release/9.3.0 (121ee1ba3913)
-Версия из ветки: 9.4.0; из корневого pom.xml: 9.4.0-SNAPSHOT
-Проверка: OK. Только в предыдущем: 0; только в новом: 84.
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-registry-prometheus</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <optional>true</optional>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>ru.ntdev.srhr</groupId>
+            <artifactId>srhr-mod-commons</artifactId>
+            <version>${srhr-mod-commons.version}</version>
+            <scope>compile</scope>
+        </dependency>
+        <!-- СХК -->
+        <dependency>
+            <groupId>ru.vtb</groupId>
+            <artifactId>ecm-rest-client</artifactId>
+            <version>${ecm.version}</version>
+        </dependency>
+        <!-- Журналирование и трейссинг -->
+        <dependency>
+            <groupId>ru.vtb.infra.logging</groupId>
+            <artifactId>logback-integration</artifactId>
+            <version>${logback.integration.version}</version>
+            <scope>compile</scope>
+        </dependency>
+        <dependency>
+            <groupId>net.logstash.logback</groupId>
+            <artifactId>logstash-logback-encoder</artifactId>
+            <version>${logstash.encoder.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>ch.qos.logback</groupId>
+            <artifactId>logback-classic</artifactId>
+            <version>${logback.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>ch.qos.logback</groupId>
+            <artifactId>logback-core</artifactId>
+            <version>${logback.version}</version>
+        </dependency>
 
-Разрешённые задачи из JSON: SRHR-2215, SRHR-2371, SRHR-2372, SRHR-2373, SRHR-2374, SRHR-2375, SRHR-2376, SRHR-2377, SRHR-2378, SRHR-2379, SRHR-2381, SRHR-2382, SRHR-2384, SRHR-2393, SRHR-2394, SRHR-2403, SRHR-2404, SRHR-2405, SRHR-2406, SRHR-2438, SRHR-2445, SRHR-2446, SRHR-2447, SRHR-2448, SRHR-2449, SRHR-2450, SRHR-2451, SRHR-2452, SRHR-2453, SRHR-2454, SRHR-2462, SRHR-2463, SRHR-2466, SRHR-2467, SRHR-2468, SRHR-2470, SRHR-2471, SRHR-2472, SRHR-2474, SRHR-2480, SRHR-2484, SRHR-2486, SRHR-2487, SRHR-2488, SRHR-2489, SRHR-2490, SRHR-2516
+        <!-- модуль хранения событий аудита в оперативной памяти -->
+        <dependency>
+            <groupId>ru.vtb.omni</groupId>
+            <artifactId>tsau-audit-lib-in-memory-storage</artifactId>
+            <version>${omni-dependencies.version}</version>
+        </dependency>
+        <!-- модуль отправки событий аудита непосредственно в кафку -->
+        <dependency>
+            <groupId>ru.vtb.omni</groupId>
+            <artifactId>tsau-audit-lib-kafka-sender</artifactId>
+            <version>${omni-dependencies.version}</version>
+        </dependency>
+        <!-- модуль контекста, который используется для получения инициатора запроса, в данном случае servlet context -->
+        <dependency>
+            <groupId>ru.vtb.omni</groupId>
+            <artifactId>tsau-audit-lib-servlet-context</artifactId>
+            <version>${omni-dependencies.version}</version>
+        </dependency>
 
-Коммиты с посторонними задачами (30)
-4ccc73313ab09301eb4d8acd0b6a5e39f30c7239 — [SRHR-3814/SRHR-2384] - основа сервисов делегирования; посторонние задачи: SRHR-3814
-8f063820a78008807e470c2afc68968c4a62756d — [feature-2372/SRHR-3821] Дто для эндпоинта сервиса delegation-management-rest GET /delegations; посторонние задачи: SRHR-3821
-38036794c04e1f155e1b0345245f3c6eefef3c2f — [feature-2372/SRHR-3821] Эндпоинт сервиса delegation-management-rest GET /delegations; посторонние задачи: SRHR-3821
-f25ee695adc81c0fa0a89da9097225bbe6ef2730 — [SRHR-3820/2371] - реализация эндпойнта поиска сотрудников в мс delegationManagement; посторонние задачи: SRHR-3820
-72792f8864a2ab1430ced2680cfd14b39ceaaa5c — [SRHR-3820/2371] - реализация эндпойнта поиска сотрудников в мс delegationManagement; посторонние задачи: SRHR-3820
-7c70ecba55d7c74bddfb5ffdb5ab80e38d28a580 — [feature-2372, 2373, 2375, 2378/SRHR-3821] Разработка rest составляющей эндпоинтов GET /request, GET /requests, POST /request, правки GET /delegations; посторонние задачи: SRHR-3821
-8f529d75788bed655d3a471012f2840d680fc41a — [feature-2372, 2373, 2375, 2378/SRHR-3821] правка ошибок в дто; посторонние задачи: SRHR-3821
-58e36699fbad9114a162ff7d82283e1382d835ab — [SRHR-3833/2393] - Реализация структуры данных и миграция для микросервиса srhr-ms-sys-delegation; посторонние задачи: SRHR-3833
-d03486f9ca613a869835ed1086396e89fcc5b88e — [SRHR-3855/2379] - Реализация получения делегирования в системном микросервисе; посторонние задачи: SRHR-3855
-e6e408bd1a82a5500bf14cd86dcbc8c4bf3a7b44 — [SRHR-3855/2379] - Правки по замечаниям на ревью; посторонние задачи: SRHR-3855
-d6d459c46ebceeab17a2d8d5bf5b08602a971775 — [SRHR-3859/2382] - реализовать эндпойнт сохранения и редактирования делегирования; посторонние задачи: SRHR-3859
-8c80e30cb6c3693437bcc2a57a02a93cf85501d9 — [feature-2403/SRHR-3835] разработка логики выборки из бд и маппинга получения делегирований по сотруднику; посторонние задачи: SRHR-3835
-2214fe4babe26fe8e37110f76f5d1afe25531105 — [feature-2404/SRHR-3835] разработка логики выборки из бд и маппинга получения списка заявок на делегирование по сотруднику; посторонние задачи: SRHR-3835
-6238cdff66bd6a89b3b6a3e0eaf153ceafdf48f6 — [feature-2405/SRHR-3837] разработка выборки из бд и маппинга данных для эндпоинта получения заявки на делегирование; посторонние задачи: SRHR-3837
-e18034f487c250a4c0e2f3b2f3e13f527c2eede6 — [SRHR-3879/SRHR-2438] - Новый эндпойнт в мс Управление делегированием - Получение данных юзера; посторонние задачи: SRHR-3879
-071c7cbe341a40f41b55b54a9fac497a91f95f29 — [SRHR-3883/SRHR-2371-2377] - Правка дто и свггера делегирования при сверке контрактов с фронтом; посторонние задачи: SRHR-3883
-bd6bd10e76e14b76536167497ff1bc4aa76841c8 — [feature-2406/SRHR-3868] разработка эндпоинта сохранение заявки на делегирование и связанных с ней делегирований; посторонние задачи: SRHR-3868
-0efa0cabe59ac06308b48a889448d9d7a94aec6f — [SRHR-3883/SRHR-2371-2377] - Правка дто и свггера делегирования при сверке контрактов с фронтом; посторонние задачи: SRHR-3883
-d6387bcee3ac35dc67c4389398d722dd89755cbd — [SRHR-3883/SRHR-2371-2377] - Правка дто и свггера делегирования при сверке контрактов с фронтом; посторонние задачи: SRHR-3883
-14de67e32d02ed7f8a12b38d5c2b6fb9a3af3fa7 — [SRHR-3883/SRHR-2371-2377] - Правка дто и свггера делегирования при сверке контрактов с фронтом; посторонние задачи: SRHR-3883
-aec33dbd5b7175c8d98e53afba0307710132562a — [feature-2406/SRHR-3868] доработка отправки делегирований в sys-delegation и правки маппинга согласно измененным контрактам; посторонние задачи: SRHR-3868
-dad04ef4fc48df03d381399a9d43f3ad81571d27 — [SRHR-3889/SRHR-2474] - Добавление новых полей в фронт-контрактах делегирования + Доработка sys-staff для хранения и возврата атрибутов департамента; посторонние задачи: SRHR-3889
-3520fb22f35af04cf105ba3b916da5169d5735c0 — SRHR-2424 Доработка интеграции EPA + TYK; посторонние задачи: SRHR-2424
-cbf573e958c30d9ce621a0a4d551eccc8383126c — bugfix/SRHR-2484 Изменить тело запроса при обращении к ЕАСУП в сервисе Расчет среднего заработка и привести тело ответа от 1330 к виду фронта; посторонние задачи: 1330
-87a89481bdccedb86b47f174f9284af2bdd201a7 — [SRHR-3889/SRHR-2474] - Добавление новых полей в фронт-контрактах делегирования + Доработка sys-staff для хранения и возврата атрибутов департамента; посторонние задачи: SRHR-3889
-a84e579d9e5230bd5c449fac4b88498eed9ebe99 — feat: SRHR-2215 SRHR-2486 SRHR-2487 SRHR-2488 SRHR-2489 SRHR-2490 Предварительные согласующие в пересмотре ЗП; посторонние задачи: 1000
-387ba885070bb5050a3d16665aa956aa07c6a7db — [feature-2467,2468/SRHR-3888] доработка структуры хранения делегирований в delegation-management и sys-delegation + общая стабилизация; посторонние задачи: SRHR-3888
-d2d03924870a2b8f0fd094ec2804b52594228baa — [SRHR-3893/SRHR-2480] - Реализовать формирование и отправку инкремента заявок на делегирование в ЕАСУП; посторонние задачи: SRHR-3893
-e21e81bca4e3ebc385a9bd8c07acde6fbceb6209 — [feature-2470,2471,2472/SRHR-3894] разработка фукнционала бизнес-проверок в управлении делегированием; посторонние задачи: SRHR-3894
-53685b1f0d71f42086f3099f85c5ea7a68032d74 — [SRHR-2452 SRHR-2453 SRHR-2454] Работа с файлами заявок #2981385; посторонние задачи: 2981385
-Коммиты без номера задачи (3)
-4c085504cdd124b38af699c4a77f3beb714a1d9f — Доработка интеграции EPA + TYK add logs
-675a5eef2f54aa04a3934d974e7ec4c30ea0206a — Доработка интеграции EPA + TYK add logs
-174c332a81ecb71ef77e2d74dd74a91849ce262c — Fix comments
-Merge-коммиты для отдельной проверки (37)
-73a427eb695ae1b848dd0f40f9e6646e3cd9ea51 — Merge pull request #2851600 from "feature/SRHR-3820" into "release/9.4.0"; посторонние задачи: 2851600, SRHR-3820
-ba1de8c8478d21336f529836f9667eaef87fe2b0 — Merge branch 'release/9.4.0' into feature/SRHR-3821; посторонние задачи: SRHR-3821
-d331fbc03e0f5b0c1e17fcca84bed7e21693fb7d — Merge pull request #2855560 from "feature/SRHR-3821" into "release/9.4.0"; посторонние задачи: 2855560, SRHR-3821
-15e03e788723f1bf0d3ccd235980e829f40ea41b — Merge branch 'release/9.2.0' into release/9.4.0
-fccab030764ce95da6bc2a736cea100d0dbdc653 — Merge pull request #2862530 from "feature/SRHR-3833" into "release/9.4.0"; посторонние задачи: 2862530, SRHR-3833
-4e3218d6c098809ea930a7a9d4bdbd2119ccd860 — Merge branch 'release/9.2.0' into release/9.4.0
-82957f3edd5027eabee34876664f7602f4cf49ff — Merge remote-tracking branch 'origin/release/9.4.0' into release/9.4.0
-6494c6ca7a24cc7a36486a479788371566097095 — Merge pull request #2872414 from "feature/SRHR-3855" into "release/9.4.0"; посторонние задачи: 2872414, SRHR-3855
-a39c5077e8318ec846e66e81dc0980151c3a0b5b — Merge pull request #2878236 from "feature/SRHR-3859" into "release/9.4.0"; посторонние задачи: 2878236, SRHR-3859
-987703b039ca6bd5cf223f10fb54a64d34a06962 — Merge branch 'release/9.4.0' into feature/SRHR-3835; посторонние задачи: SRHR-3835
-7deb017db5e26e83ce27f45ca268b5fff38f7b1c — Merge pull request #2885559 from "feature/SRHR-3835" into "release/9.4.0"; посторонние задачи: 2885559, SRHR-3835
-29b12a1245685882b386f5c00a91aa13ed182660 — Merge pull request #2894270 from "feature/SRHR-3836" into "release/9.4.0"; посторонние задачи: 2894270, SRHR-3836
-38abd0470a776c7ff985d52ce55b1636e4acbbee — Merge pull request #2899565 from "feature/SRHR-3837" into "release/9.4.0"; посторонние задачи: 2899565, SRHR-3837
-708f24ae83d31bd59f3216fc039df22f3a3faa74 — Merge branch 'release/9.3.0' into release/9.4.0
-82fea144d5d996b88ea3a702b7e749b6278ce97c — Merge pull request #2928866 from "feature/SRHR-3879" into "release/9.4.0"; посторонние задачи: 2928866, SRHR-3879
-88985a86754f9fbde2660f944b710d2d11850bab — Merge pull request #2931437 from "feature/SRHR-3883" into "release/9.4.0"; посторонние задачи: 2931437, SRHR-3883
-0eaf941e115649f4ad1d6d0e9afa7e6a99ff20b2 — Merge branch 'release/9.4.0' into feature/SRHR-3868; посторонние задачи: SRHR-3868
-34819bebad07f62beba20b10bd0d426f5ccb218b — Merge pull request #2935633 from "feature/SRHR-3883-2" into "release/9.4.0"; посторонние задачи: 2935633, SRHR-3883
-1762797ab454627526c42c6b31d57bfec04b2fba — Merge branch 'release/9.4.0' into feature/SRHR-3868; посторонние задачи: SRHR-3868
-72a31362f73aef7ca824b47d1da3ea6e5f1787c5 — Merge pull request #2938367 from "feature/SRHR-3868" into "release/9.4.0"; посторонние задачи: 2938367, SRHR-3868
-3e592d4bc1bf1878ab993731b36b3e1201d912b1 — Merge pull request #2942530 from "feat/SRHR-2445" into "release/9.4.0"; посторонние задачи: 2942530
-3149324fde7481d76e5a9e08571ea0400dce4ac4 — Merge pull request #2954747 from "feat/SRHR-2446-cherryPickfrom-9-3-0" into "release/9.4.0"; посторонние задачи: 2954747, CHERRYPICKFROM-9
-543c04bf635225bd301039e3de596ceda4d7bc9c — Merge pull request #2953904 from "feature/SRHR-3889" into "release/9.4.0"; посторонние задачи: 2953904, SRHR-3889
-cca20afec6d1093ed92d999507b43ab91595a5fe — Merge branch 'release/9.4.0' into feature/SRHR-3888; посторонние задачи: SRHR-3888
-a67aa61548b7d238abc1abad3563fbaf5ffd4789 — Merge remote-tracking branch 'origin/release/9.4.0' into feature/SRHR-2466
-76325145994f5bd97c416945c34837bcd9aa2fa0 — Merge pull request #2961593 from "feature/SRHR-3888" into "release/9.4.0"; посторонние задачи: 2961593, SRHR-3888
-ade9d0fa0d069dce5e4949cbf8396a742eccb80c — Merge pull request #2959320 from "feat/SRHR-2215" into "release/9.4.0"; посторонние задачи: 2959320
-149200ac5ed1670fba8199ca44a50c75e90926e5 — Merge pull request #2964174 from "feat/SRHR-2445-salaryDebt" into "release/9.4.0"; посторонние задачи: 2964174
-89508e80c42708f4077d52df5d15b9d6b726c140 — Merge remote-tracking branch 'origin/release/9.4.0' into feature/SRHR-2466
-2cab46266d58c7bd06b6bfe987015fab07e9029b — Merge pull request #2968566 from "feature/SRHR-3893" into "release/9.4.0"; посторонние задачи: 2968566, SRHR-3893
-43557af15622b669924dc2d19249246e07ad58c6 — Merge pull request #2961439 from "feature/SRHR-2466" into "release/9.4.0"; посторонние задачи: 2961439, SRHR-2464, SRHR-2465
-f2e9fcdcbb69d34c4be5f47febfdc030a276074e — Merge branch 'release/9.4.0' into feature/SRHR-3894; посторонние задачи: SRHR-3894
-4e64012a50357c5d68573765df38f80327435349 — Merge pull request #2979551 from "feat/SRHR-2516" into "release/9.4.0"; посторонние задачи: 2979551
-c503648726e116e798774cd4bc6cb87591509f8b — Merge pull request #2978369 from "feature/SRHR-3894" into "release/9.4.0"; посторонние задачи: 2978369, SRHR-3894
-0b5cbe20952dd29a7f61160bf43c6958a147d709 — Merge pull request #2980905 from "bugfix/SRHR-2446" into "release/9.4.0"; посторонние задачи: 2980905
-a14c6c4b5f8ff3dde9b3e65e956e7b82384137f8 — Merge branch 'refs/heads/release/9.3.0' into release/9.4.0
-84194ef12a7b1ba81e10c1df0f8b81a61724b152 — Merge pull request #2988555 from "release/9.3.0" into "release/9.4.0"; посторонние задачи: 2988555
-Коммиты по согласованным задачам (14)
-478b0c2b4d19421c3025126cd7fb20114ed6d196 — SRHR-2374 Реализация эндпоинта получения линейной структуры для делегирования
-4eba9e1ccc078e808136854efaacd57af20fb9c8 — SRHR-2377 Реализация эндпоинта получения функциональной структуры в сервисе делегирование
-891559dac9a428b541435701aff3e88fec5e4092 — [SRHR-2376] Добавлены модели ответов эндпоинта получения справочников в сервисе делегирование
-3947d2d36c678b14491e5011a1ecf91b266e9347 — * SRHR-2381 Получение линейной организационный структуры подразделений * SRHR-2381 Получение линейной организационный структуры подразделений
-abbc063a58b83d4be334181dd3a3af60607fe544 — feat: SRHR-2445 Получение данных о сотруднике и фиксы
-320197fd06e473eb6aaea1d2d767e19265383fdc — [SRHR-2466] Staff search
-d184cc7aea9c92a2b764e9029f5093adcb590d00 — feat: SRHR-2445 SRHR-2446 SRHR-2447 SRHR-2448 SRHR-2449 SRHR-2450 SRHR-2451 Ресты и mod-commons по задаче "Задолженность по ЗП"
-95beadae9b51ad91710061c1cb8959d99dec4328 — feat: SRHR-2445 SRHR-2446 SRHR-2447 SRHR-2448 SRHR-2449 SRHR-2450 SRHR-2451 Ресты и mod-commons по задаче "Задолженность по ЗП"
-25ae5ce5da48add503b394623c80a94fc3b382d2 — Revert "feat: SRHR-2445 SRHR-2446 SRHR-2447 SRHR-2448 SRHR-2449 SRHR-2450 SRHR-2451 Ресты и mod-commons по задаче "Задолженность по ЗП""
-bbd76a6a18c45a31aa2897aed2b7d3214cf9ba44 — SRHR-2462/SRHR-2463 Реализовать получение линейной/функциональной организационной структуры подразделений
-86b0a0a58d5b733eb25d127fcc7b240c9eeeb59f — feat: SRHR-2445 SRHR-2446 SRHR-2447 SRHR-2448 SRHR-2449 SRHR-2450 SRHR-2451 Ресты и mod-commons по задаче "Задолженность по ЗП"
-be73888e80f5cf8a87c08715e552e30d2c547c06 — SRHR-2394 Реализация базового микросервиса srhr-ms-sys-org-structure и интерфейса
-7119c1e9403eea689e5eb6c08eed5978286e8ca1 — feat: SRHR-2516 Задолженность по ЗП - Доработка получения списка заявок
-788aafe1b7915770383dcb52aa68879f6a92f43e — feat: SRHR-2445 Задолженность по ЗП - лимиты
-Задачи без найденных коммитов: нет
+    </dependencies>
 
-Коммиты нового релиза относительно предыдущего
-4ccc73313ab09301eb4d8acd0b6a5e39f30c7239 — [SRHR-3814/SRHR-2384] - основа сервисов делегирования (Болонкин Денис Николаевич (4112287), 2026-10-23)
-478b0c2b4d19421c3025126cd7fb20114ed6d196 — SRHR-2374 Реализация эндпоинта получения линейной структуры для делегирования (Пушкарёв Николай Викторович (4119462) - ООО "ГК Иннотех, 2026-10-26)
-8f063820a78008807e470c2afc68968c4a62756d — [feature-2372/SRHR-3821] Дто для эндпоинта сервиса delegation-management-rest GET /delegations (Гущина Анна Михайловна, 2026-10-27)
-4eba9e1ccc078e808136854efaacd57af20fb9c8 — SRHR-2377 Реализация эндпоинта получения функциональной структуры в сервисе делегирование (Пушкарёв Николай Викторович (4119462) - ООО "ГК Иннотех, 2026-10-27)
-38036794c04e1f155e1b0345245f3c6eefef3c2f — [feature-2372/SRHR-3821] Эндпоинт сервиса delegation-management-rest GET /delegations (Гущина Анна Михайловна, 2026-10-28)
-f25ee695adc81c0fa0a89da9097225bbe6ef2730 — [SRHR-3820/2371] - реализация эндпойнта поиска сотрудников в мс delegationManagement (Болонкин Денис Николаевич (4112287), 2026-10-29)
-72792f8864a2ab1430ced2680cfd14b39ceaaa5c — [SRHR-3820/2371] - реализация эндпойнта поиска сотрудников в мс delegationManagement (Болонкин Денис Николаевич (4112287), 2026-10-29)
-73a427eb695ae1b848dd0f40f9e6646e3cd9ea51 — Merge pull request #2851600 from "feature/SRHR-3820" into "release/9.4.0" (Болонкин Денис Николаевич (4112287) - ООО «НТ Разработки», 2026-10-29)
-7c70ecba55d7c74bddfb5ffdb5ab80e38d28a580 — [feature-2372, 2373, 2375, 2378/SRHR-3821] Разработка rest составляющей эндпоинтов GET /request, GET /requests, POST /request, правки GET /delegations (Гущина Анна Михайловна, 2026-10-30)
-ba1de8c8478d21336f529836f9667eaef87fe2b0 — Merge branch 'release/9.4.0' into feature/SRHR-3821 (Гущина Анна Михайловна, 2026-10-30)
-8f529d75788bed655d3a471012f2840d680fc41a — [feature-2372, 2373, 2375, 2378/SRHR-3821] правка ошибок в дто (Гущина Анна Михайловна, 2026-10-30)
-d331fbc03e0f5b0c1e17fcca84bed7e21693fb7d — Merge pull request #2855560 from "feature/SRHR-3821" into "release/9.4.0" (Гущина Анна Михайловна (4122431) - ООО «НТ Разработки», 2026-10-30)
-891559dac9a428b541435701aff3e88fec5e4092 — [SRHR-2376] Добавлены модели ответов эндпоинта получения справочников в сервисе делегирование (Хлебников Михаил Сергеевич (4090901) - ООО "ГК Иннотех, 2026-11-02)
-15e03e788723f1bf0d3ccd235980e829f40ea41b — Merge branch 'release/9.2.0' into release/9.4.0 (Болонкин Денис Николаевич (4112287), 2026-11-02)
-58e36699fbad9114a162ff7d82283e1382d835ab — [SRHR-3833/2393] - Реализация структуры данных и миграция для микросервиса srhr-ms-sys-delegation (Болонкин Денис Николаевич (4112287), 2026-11-02)
-fccab030764ce95da6bc2a736cea100d0dbdc653 — Merge pull request #2862530 from "feature/SRHR-3833" into "release/9.4.0" (Болонкин Денис Николаевич (4112287) - ООО «НТ Разработки», 2026-11-02)
-4e3218d6c098809ea930a7a9d4bdbd2119ccd860 — Merge branch 'release/9.2.0' into release/9.4.0 (Болонкин Денис Николаевич (4112287), 2026-11-03)
-82957f3edd5027eabee34876664f7602f4cf49ff — Merge remote-tracking branch 'origin/release/9.4.0' into release/9.4.0 (Болонкин Денис Николаевич (4112287), 2026-11-03)
-d03486f9ca613a869835ed1086396e89fcc5b88e — [SRHR-3855/2379] - Реализация получения делегирования в системном микросервисе (Болонкин Денис Николаевич (4112287), 2026-11-05)
-e6e408bd1a82a5500bf14cd86dcbc8c4bf3a7b44 — [SRHR-3855/2379] - Правки по замечаниям на ревью (Болонкин Денис Николаевич (4112287), 2026-11-06)
-6494c6ca7a24cc7a36486a479788371566097095 — Merge pull request #2872414 from "feature/SRHR-3855" into "release/9.4.0" (Болонкин Денис Николаевич (4112287) - ООО «НТ Разработки», 2026-11-06)
-3947d2d36c678b14491e5011a1ecf91b266e9347 — * SRHR-2381 Получение линейной организационный структуры подразделений * SRHR-2381 Получение линейной организационный структуры подразделений (Пушкарёв Николай Викторович (4119462) - ООО "ГК Иннотех, 2026-11-06)
-d6d459c46ebceeab17a2d8d5bf5b08602a971775 — [SRHR-3859/2382] - реализовать эндпойнт сохранения и редактирования делегирования (Болонкин Денис Николаевич (4112287), 2026-11-06)
-8c80e30cb6c3693437bcc2a57a02a93cf85501d9 — [feature-2403/SRHR-3835] разработка логики выборки из бд и маппинга получения делегирований по сотруднику (Гущина Анна Михайловна, 2026-11-10)
-a39c5077e8318ec846e66e81dc0980151c3a0b5b — Merge pull request #2878236 from "feature/SRHR-3859" into "release/9.4.0" (Болонкин Денис Николаевич (4112287) - ООО «НТ Разработки», 2026-11-10)
-987703b039ca6bd5cf223f10fb54a64d34a06962 — Merge branch 'release/9.4.0' into feature/SRHR-3835 (Гущина Анна Михайловна, 2026-11-10)
-7deb017db5e26e83ce27f45ca268b5fff38f7b1c — Merge pull request #2885559 from "feature/SRHR-3835" into "release/9.4.0" (Гущина Анна Михайловна (4122431) - ООО «НТ Разработки», 2026-11-10)
-2214fe4babe26fe8e37110f76f5d1afe25531105 — [feature-2404/SRHR-3835] разработка логики выборки из бд и маппинга получения списка заявок на делегирование по сотруднику (Гущина Анна Михайловна, 2026-11-11)
-29b12a1245685882b386f5c00a91aa13ed182660 — Merge pull request #2894270 from "feature/SRHR-3836" into "release/9.4.0" (Гущина Анна Михайловна (4122431) - ООО «НТ Разработки», 2026-11-12)
-6238cdff66bd6a89b3b6a3e0eaf153ceafdf48f6 — [feature-2405/SRHR-3837] разработка выборки из бд и маппинга данных для эндпоинта получения заявки на делегирование (Гущина Анна Михайловна, 2026-11-12)
-38abd0470a776c7ff985d52ce55b1636e4acbbee — Merge pull request #2899565 from "feature/SRHR-3837" into "release/9.4.0" (Гущина Анна Михайловна (4122431) - ООО «НТ Разработки», 2026-11-13)
-708f24ae83d31bd59f3216fc039df22f3a3faa74 — Merge branch 'release/9.3.0' into release/9.4.0 (Болонкин Денис Николаевич (4112287), 2026-11-18)
-e18034f487c250a4c0e2f3b2f3e13f527c2eede6 — [SRHR-3879/SRHR-2438] - Новый эндпойнт в мс Управление делегированием - Получение данных юзера (Болонкин Денис Николаевич (4112287), 2026-11-20)
-82fea144d5d996b88ea3a702b7e749b6278ce97c — Merge pull request #2928866 from "feature/SRHR-3879" into "release/9.4.0" (Болонкин Денис Николаевич (4112287) - ООО «НТ Разработки», 2026-11-20)
-071c7cbe341a40f41b55b54a9fac497a91f95f29 — [SRHR-3883/SRHR-2371-2377] - Правка дто и свггера делегирования при сверке контрактов с фронтом (Болонкин Денис Николаевич (4112287), 2026-11-20)
-88985a86754f9fbde2660f944b710d2d11850bab — Merge pull request #2931437 from "feature/SRHR-3883" into "release/9.4.0" (Болонкин Денис Николаевич (4112287) - ООО «НТ Разработки», 2026-11-20)
-bd6bd10e76e14b76536167497ff1bc4aa76841c8 — [feature-2406/SRHR-3868] разработка эндпоинта сохранение заявки на делегирование и связанных с ней делегирований (Гущина Анна Михайловна, 2026-11-23)
-0eaf941e115649f4ad1d6d0e9afa7e6a99ff20b2 — Merge branch 'release/9.4.0' into feature/SRHR-3868 (Гущина Анна Михайловна, 2026-11-23)
-0efa0cabe59ac06308b48a889448d9d7a94aec6f — [SRHR-3883/SRHR-2371-2377] - Правка дто и свггера делегирования при сверке контрактов с фронтом (Болонкин Денис Николаевич (4112287), 2026-11-23)
-d6387bcee3ac35dc67c4389398d722dd89755cbd — [SRHR-3883/SRHR-2371-2377] - Правка дто и свггера делегирования при сверке контрактов с фронтом (Болонкин Денис Николаевич (4112287), 2026-11-23)
-14de67e32d02ed7f8a12b38d5c2b6fb9a3af3fa7 — [SRHR-3883/SRHR-2371-2377] - Правка дто и свггера делегирования при сверке контрактов с фронтом (Болонкин Денис Николаевич (4112287), 2026-11-23)
-34819bebad07f62beba20b10bd0d426f5ccb218b — Merge pull request #2935633 from "feature/SRHR-3883-2" into "release/9.4.0" (Болонкин Денис Николаевич (4112287) - ООО «НТ Разработки», 2026-11-23)
-aec33dbd5b7175c8d98e53afba0307710132562a — [feature-2406/SRHR-3868] доработка отправки делегирований в sys-delegation и правки маппинга согласно измененным контрактам (Гущина Анна Михайловна, 2026-11-23)
-1762797ab454627526c42c6b31d57bfec04b2fba — Merge branch 'release/9.4.0' into feature/SRHR-3868 (Гущина Анна Михайловна, 2026-11-23)
-72a31362f73aef7ca824b47d1da3ea6e5f1787c5 — Merge pull request #2938367 from "feature/SRHR-3868" into "release/9.4.0" (Болонкин Денис Николаевич (4112287) - ООО «НТ Разработки», 2026-11-23)
-abbc063a58b83d4be334181dd3a3af60607fe544 — feat: SRHR-2445 Получение данных о сотруднике и фиксы (avkornilov, 2026-11-24)
-3e592d4bc1bf1878ab993731b36b3e1201d912b1 — Merge pull request #2942530 from "feat/SRHR-2445" into "release/9.4.0" (Корнилов Алексей Владимирович (4117629) - ООО "ГК Иннотех, 2026-11-24)
-dad04ef4fc48df03d381399a9d43f3ad81571d27 — [SRHR-3889/SRHR-2474] - Добавление новых полей в фронт-контрактах делегирования + Доработка sys-staff для хранения и возврата атрибутов департамента (Болонкин Денис Николаевич (4112287), 2026-11-26)
-3520fb22f35af04cf105ba3b916da5169d5735c0 — SRHR-2424 Доработка интеграции EPA + TYK (Пушкарёв Николай Викторович (4119462) - ООО "ГК Иннотех, 2026-11-19)
-4c085504cdd124b38af699c4a77f3beb714a1d9f — Доработка интеграции EPA + TYK add logs (Пушкарёв Николай Викторович, 2026-11-20)
-675a5eef2f54aa04a3934d974e7ec4c30ea0206a — Доработка интеграции EPA + TYK add logs (Пушкарёв Николай Викторович, 2026-11-20)
-cbf573e958c30d9ce621a0a4d551eccc8383126c — bugfix/SRHR-2484 Изменить тело запроса при обращении к ЕАСУП в сервисе Расчет среднего заработка и привести тело ответа от 1330 к виду фронта (Пушкарёв Николай Викторович (4119462) - ООО "ГК Иннотех, 2026-11-26)
-3149324fde7481d76e5a9e08571ea0400dce4ac4 — Merge pull request #2954747 from "feat/SRHR-2446-cherryPickfrom-9-3-0" into "release/9.4.0" (Корнилов Алексей Владимирович (4117629) - ООО "ГК Иннотех, 2026-11-27)
-87a89481bdccedb86b47f174f9284af2bdd201a7 — [SRHR-3889/SRHR-2474] - Добавление новых полей в фронт-контрактах делегирования + Доработка sys-staff для хранения и возврата атрибутов департамента (Болонкин Денис Николаевич (4112287), 2026-11-27)
-a84e579d9e5230bd5c449fac4b88498eed9ebe99 — feat: SRHR-2215 SRHR-2486 SRHR-2487 SRHR-2488 SRHR-2489 SRHR-2490 Предварительные согласующие в пересмотре ЗП (avkornilov, 2026-11-29)
-543c04bf635225bd301039e3de596ceda4d7bc9c — Merge pull request #2953904 from "feature/SRHR-3889" into "release/9.4.0" (Болонкин Денис Николаевич (4112287) - ООО «НТ Разработки», 2026-11-30)
-387ba885070bb5050a3d16665aa956aa07c6a7db — [feature-2467,2468/SRHR-3888] доработка структуры хранения делегирований в delegation-management и sys-delegation + общая стабилизация (Гущина Анна Михайловна, 2026-11-30)
-cca20afec6d1093ed92d999507b43ab91595a5fe — Merge branch 'release/9.4.0' into feature/SRHR-3888 (Гущина Анна Михайловна, 2026-11-30)
-320197fd06e473eb6aaea1d2d767e19265383fdc — [SRHR-2466] Staff search (Пеньков Дмитрий Александрович, 2026-11-30)
-a67aa61548b7d238abc1abad3563fbaf5ffd4789 — Merge remote-tracking branch 'origin/release/9.4.0' into feature/SRHR-2466 (Пеньков Дмитрий Александрович, 2026-11-30)
-76325145994f5bd97c416945c34837bcd9aa2fa0 — Merge pull request #2961593 from "feature/SRHR-3888" into "release/9.4.0" (Гущина Анна Михайловна (4122431) - ООО «НТ Разработки», 2026-11-30)
-ade9d0fa0d069dce5e4949cbf8396a742eccb80c — Merge pull request #2959320 from "feat/SRHR-2215" into "release/9.4.0" (Корнилов Алексей Владимирович (4117629) - ООО "ГК Иннотех, 2026-11-30)
-d184cc7aea9c92a2b764e9029f5093adcb590d00 — feat: SRHR-2445 SRHR-2446 SRHR-2447 SRHR-2448 SRHR-2449 SRHR-2450 SRHR-2451 Ресты и mod-commons по задаче "Задолженность по ЗП" (avkornilov, 2026-11-30)
-95beadae9b51ad91710061c1cb8959d99dec4328 — feat: SRHR-2445 SRHR-2446 SRHR-2447 SRHR-2448 SRHR-2449 SRHR-2450 SRHR-2451 Ресты и mod-commons по задаче "Задолженность по ЗП" (avkornilov, 2026-11-30)
-25ae5ce5da48add503b394623c80a94fc3b382d2 — Revert "feat: SRHR-2445 SRHR-2446 SRHR-2447 SRHR-2448 SRHR-2449 SRHR-2450 SRHR-2451 Ресты и mod-commons по задаче "Задолженность по ЗП"" (avkornilov, 2026-11-30)
-bbd76a6a18c45a31aa2897aed2b7d3214cf9ba44 — SRHR-2462/SRHR-2463 Реализовать получение линейной/функциональной организационной структуры подразделений (Пушкарёв Николай Викторович (4119462) - ООО "ГК Иннотех, 2026-12-01)
-d2d03924870a2b8f0fd094ec2804b52594228baa — [SRHR-3893/SRHR-2480] - Реализовать формирование и отправку инкремента заявок на делегирование в ЕАСУП (Болонкин Денис Николаевич (4112287), 2026-12-01)
-86b0a0a58d5b733eb25d127fcc7b240c9eeeb59f — feat: SRHR-2445 SRHR-2446 SRHR-2447 SRHR-2448 SRHR-2449 SRHR-2450 SRHR-2451 Ресты и mod-commons по задаче "Задолженность по ЗП" (avkornilov, 2026-12-01)
-149200ac5ed1670fba8199ca44a50c75e90926e5 — Merge pull request #2964174 from "feat/SRHR-2445-salaryDebt" into "release/9.4.0" (Корнилов Алексей Владимирович (4117629) - ООО "ГК Иннотех, 2026-12-01)
-89508e80c42708f4077d52df5d15b9d6b726c140 — Merge remote-tracking branch 'origin/release/9.4.0' into feature/SRHR-2466 (Пеньков Дмитрий Александрович, 2026-12-02)
-2cab46266d58c7bd06b6bfe987015fab07e9029b — Merge pull request #2968566 from "feature/SRHR-3893" into "release/9.4.0" (Болонкин Денис Николаевич (4112287) - ООО «НТ Разработки», 2026-12-02)
-174c332a81ecb71ef77e2d74dd74a91849ce262c — Fix comments (Пеньков Дмитрий Александрович, 2026-12-02)
-43557af15622b669924dc2d19249246e07ad58c6 — Merge pull request #2961439 from "feature/SRHR-2466" into "release/9.4.0" (Пеньков Дмитрий Александрович (4117947) - ООО "ГК Иннотех, 2026-12-02)
-e21e81bca4e3ebc385a9bd8c07acde6fbceb6209 — [feature-2470,2471,2472/SRHR-3894] разработка фукнционала бизнес-проверок в управлении делегированием (Гущина Анна Михайловна, 2026-12-03)
-f2e9fcdcbb69d34c4be5f47febfdc030a276074e — Merge branch 'release/9.4.0' into feature/SRHR-3894 (Гущина Анна Михайловна, 2026-12-03)
-be73888e80f5cf8a87c08715e552e30d2c547c06 — SRHR-2394 Реализация базового микросервиса srhr-ms-sys-org-structure и интерфейса (Пушкарёв Николай Викторович (4119462) - ООО "ГК Иннотех, 2026-12-03)
-7119c1e9403eea689e5eb6c08eed5978286e8ca1 — feat: SRHR-2516 Задолженность по ЗП - Доработка получения списка заявок (avkornilov, 2026-12-03)
-4e64012a50357c5d68573765df38f80327435349 — Merge pull request #2979551 from "feat/SRHR-2516" into "release/9.4.0" (Корнилов Алексей Владимирович (4117629) - ООО "ГК Иннотех, 2026-12-03)
-c503648726e116e798774cd4bc6cb87591509f8b — Merge pull request #2978369 from "feature/SRHR-3894" into "release/9.4.0" (Гущина Анна Михайловна (4122431) - ООО «НТ Разработки», 2026-12-04)
-788aafe1b7915770383dcb52aa68879f6a92f43e — feat: SRHR-2445 Задолженность по ЗП - лимиты (avkornilov, 2026-12-04)
-0b5cbe20952dd29a7f61160bf43c6958a147d709 — Merge pull request #2980905 from "bugfix/SRHR-2446" into "release/9.4.0" (Корнилов Алексей Владимирович (4117629) - ООО "ГК Иннотех, 2026-12-04)
-a14c6c4b5f8ff3dde9b3e65e956e7b82384137f8 — Merge branch 'refs/heads/release/9.3.0' into release/9.4.0 (Пушкарёв Николай Викторович, 2026-12-07)
-53685b1f0d71f42086f3099f85c5ea7a68032d74 — [SRHR-2452 SRHR-2453 SRHR-2454] Работа с файлами заявок #2981385 (Пеньков Дмитрий Александрович (4117947) - ООО "ГК Иннотех, 2026-12-07)
-84194ef12a7b1ba81e10c1df0f8b81a61724b152 — Merge pull request #2988555 from "release/9.3.0" into "release/9.4.0" (Хлебников Михаил Сергеевич (4090901) - ООО "ГК Иннотех, 2026-12-08)
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>${maven.compiler.version}</version>
+                <configuration>
+                    <source>${maven.compiler.source}
+                    </source>
+                    <!-- depending on your project. In this example, Java 11 is used -->
+                    <target>${maven.compiler.target}
+                    </target>
+                    <!-- depending on your project. In this example, Java 11 is used -->
+                    <annotationProcessorPaths>
+                        <path>
+                            <groupId>org.mapstruct</groupId>
+                            <artifactId>mapstruct-processor</artifactId>
+                            <version>${org.mapstruct.version}</version>
+                        </path>
+                        <path>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok</artifactId>
+                            <version>${lombok.version}</version>
+                        </path>
+                        <path>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok-mapstruct-binding</artifactId>
+                            <version>${lombok-mapstruct-binding.version}</version>
+                        </path>
+                    </annotationProcessorPaths>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <version>${maven.failsafe.version}</version>
+                <configuration>
+                    <reuseForks>true</reuseForks>
+                    <forkCount>3</forkCount>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>${maven.surefire.version}</version>
+                <configuration>
+                    <reuseForks>true</reuseForks>
+                    <forkCount>3</forkCount>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <excludes>
+                        <exclude>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok</artifactId>
+                        </exclude>
+                    </excludes>
+                </configuration>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>build-info</goal>
+                        </goals>
+                        <configuration>
+                            <additionalProperties>
+                                <encoding.source>UTF-8</encoding.source>
+                                <encoding.reporting>UTF-8</encoding.reporting>
+                                <java.source>${maven.compiler.source}</java.source>
+                                <java.target>${maven.compiler.target}</java.target>
+                            </additionalProperties>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>${jacoco.version}</version>
+                <executions>
+                    <execution>
+                        <id>prepare-agent</id>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>report</id>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                        <configuration>
+                            <formats>
+                                <format>XML</format>
+                            </formats>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>
