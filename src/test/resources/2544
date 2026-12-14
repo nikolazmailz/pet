@@ -1,0 +1,107 @@
+  @Audit(value = "SRHR_DELEGATION_GET_ORG_STRUCTURE_FUNCTIONAL")
+    @GetMapping(value = "/org-structures/functional", produces = "application/json")
+    @ResponseBody
+    @Operation(summary = "Получение функциональной оргструктуры подразделений",
+            tags = "org-structure",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    @ApiResponses(value = {
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Функциональная оргструктура успешно возвращена",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = OrganizationDtoOut.class))
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "Unauthorized",
+                    content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "Оргструктура не найдена",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = SrhrErrorDto.class))
+            ),
+            @ApiResponse(
+                    responseCode = "500",
+                    description = "Непредвиденная ошибка сервера",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = SrhrErrorDto.class))
+            )
+    })
+    public ResponseEntity<Object> getOrganizationFunctional(
+            HttpServletRequest request,
+            @RequestParam(name = "id") String id,
+            @RequestParam(name = "date") Long date
+    ) throws Exception {
+        request.setAttribute("requestType", "delegation_management_org_structure_functional");
+
+        SapSystemParamsDto systemParams = setSystemParams(request);
+        OrgStructureDto organizationFunctional = delegationManagementService.getOrganizationFunctional(systemParams, id, date);
+
+        if (organizationFunctional != null) {
+            LogUtil.logResponse(systemParams.getAdLogin(), systemParams.getSessionId(), request.getMethod(), kafkaTopicNameFromEasup,
+                    organizationFunctional.getResponseCode(), organizationFunctional.getErrorMessage(), false, null, organizationFunctional.getTraceId());
+
+            if (organizationFunctional.getResponseCode().startsWith("2")) {
+                OrganizationDtoOut responseOut = new OrganizationDtoOut();
+                BeanUtils.copyProperties(organizationFunctional, responseOut);
+                responseOut = delegationManagementDtoMapper.cleanNulls(responseOut);
+                log.info("Успешное выполнение эндпоинта [SRHR_ORG_STRUCTURE_FUNCTIONAL_GET]");
+                return new ResponseEntity<>(responseOut, HttpStatus.OK);
+            } else {
+                log.warn("Неуспешное выполнение эндпоинта [SRHR_ORG_STRUCTURE_FUNCTIONAL_GET]: [{}]", organizationFunctional.getErrorMessage());
+                int httpStatusNumber = Integer.parseInt(organizationFunctional.getResponseCode().substring(0, 3));
+                throw new HttpResponseException(httpStatusNumber, organizationFunctional.getErrorMessage());
+            }
+        }
+
+        log.warn("Неуспешное выполнение эндпоинта [SRHR_ORG_STRUCTURE_FUNCTIONAL_GET]: вернулось нулевое значение");
+        throw new HttpResponseException(404, ErrorResponse.ORG_STRUCTURE_NOT_FOUND);
+    }
+
+
+
+    @Data
+@Schema(description = "DTO ответа на запрос получения линейной/функциональной оргструктуры", name = "OrganizationDtoOut")
+public class OrganizationDtoOut {
+    @Schema(description = "Идентификатор сотрудника", example = "'152285'", maxLength = 255, required = true)
+    private String employee;
+
+    @Schema(description = "Дата выдачи", example = "1792108800000", maximum = "99999999999999", minimum = "-99999999999999", required = false, nullable = true)
+    private Long date;
+
+    @Schema(description = "Тип зависимости", example = "P", maxLength = 1, required = true)
+    private String dependencyType;
+
+    @ArraySchema(
+            maxItems = 99999,
+            arraySchema = @Schema(
+                    description = "Массив линейных/функциольных подразделений",
+                    required = true
+            )
+    )
+    @JsonProperty("organizationList")
+    private List<OrganizationUnit> organizationList;
+}
+
+
+
+@Data
+@Schema(description = "DTO ответа линейной/функциональной оргструктуры", name = "OrganizationDto")
+public class OrgStructureDto extends SapResponseDtoExtended {
+    @Schema(description = "Табельный номер сотрудника", example = "152285", maxLength = 255, required = true)
+    private String employee;
+
+    @Schema(description = "Дата среза, на которую запрашивается орг. структура", example = "1792108800000", maximum = "99999999999999", minimum = "-99999999999999", required = false, nullable = true)
+    private Long date;
+
+    @Schema(description = "Тип структуры", example = "L|F", maxLength = 1, required = true)
+    private String dependencyType;
+
+    @ArraySchema(
+            maxItems = 99999,
+            arraySchema = @Schema(
+                    description = "Массив функциональных подразделений",
+                    required = true
+            )
+    )
+    private List<OrganizationUnit> organizationList;
+}
