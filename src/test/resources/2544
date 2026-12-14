@@ -1,21 +1,2 @@
-Arrays.stream(BeanUtils.getPropertyDescriptors(OrgStructureDto.class))
-        .forEach(p -> System.out.println(
-                p.getName()
-                        + " | type=" + p.getPropertyType()
-                        + " | getter=" + p.getReadMethod()
-        ));
-
-
-        Arrays.stream(BeanUtils.getPropertyDescriptors(OrganizationDtoOut.class))
-                .forEach(p -> System.out.println(
-                        p.getName()
-                                + " | type=" + p.getPropertyType()
-                                + " | setter=" + p.getWriteMethod()
-                ));
-
-
-
-                organizationFunctional.getEmployee()
-                organizationFunctional.getDate()
-                organizationFunctional.getDependencyType()
-                organizationFunctional.getOrganizationList()
+bugfix/SRHR-2544 обнуляется список Подразделение организационной структуры
+https://sfera.inno.local/sourcecode/projects/SRHR/repos/srhr-ms-delegation-management-rest/pulls/3013240
