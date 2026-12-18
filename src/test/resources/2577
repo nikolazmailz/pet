@@ -1,3 +1,5 @@
 SRHR-2577 Делегирование. Не должны выводится на фронт удаленные заявки
 https://sfera.inno.local/sourcecode/projects/SRHR/repos/srhr-ms-delegation-management/pulls/3030062
 
+
+SRHR-2578 Некорректное наименование статуса у приостановленной заявки
