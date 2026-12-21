@@ -15,38 +15,38 @@ srhr-ms-notification-integration
 
 Просьба проверить следующие задачи по сервисам.
 
-**srhr-mod-commons**
+srhr-mod-commons
 CCSR-2951, CSSR-2951, SRHR-2557, SRHR-2572, SRHR-2573, SRHR-2575, SRHR-2583, SRHR-2588, SRHR-3934, SRHR-3938, SRHR-3943
 
-**srhr-ms-delegation-management**
+srhr-ms-delegation-management
 SRHR-2540, SRHR-2572, SRHR-2575, SRHR-2576, SRHR-2577, SRHR-2578, SRHR-2579, SRHR-2580, SRHR-2581, SRHR-2584, SRHR-2588, SRHR-3929, SRHR-3930, SRHR-3933, SRHR-3934, SRHR-3937, SRHR-3938, SRHR-3939, SRHR-3940, SRHR-3943
 bugfix-2554, bugfix-2561, bugfix-2565, bugfix-2574
 
-**srhr-ms-delegation-management-rest**
+srhr-ms-delegation-management-rest
 SRHR-2572, SRHR-2573, SRHR-2575, SRHR-3934, SRHR-3938
 
-**srhr-ms-easup-integration**
+srhr-ms-easup-integration
 SRHR-2582
 
-**srhr-ms-filestorage**
+srhr-ms-filestorage
 SRHR-2583
 
-**srhr-ms-master-data-integration**
+srhr-ms-master-data-integration
 CCSR-2951, CSSR-2951, SRHR-2545, SRHR-2557
 
-**srhr-ms-salary-debt**
+srhr-ms-salary-debt
 CCSR-2951, CSSR-2951, SRHR-2557, SRHR-2567, SRHR-2583
 
-**srhr-ms-salary-debt-rest**
+srhr-ms-salary-debt-rest
 CCSR-2951, CSSR-2951, SRHR-2557, SRHR-2583
 
-**srhr-ms-sys-delegation**
+srhr-ms-sys-delegation
 SRHR-2586, SRHR-3935, SRHR-3941, bugfix-2571
 
-**srhr-ms-sys-staff-info**
+srhr-ms-sys-staff-info
 SRHR-2579
 
-**srhr-swaggers**
+srhr-swaggers
 SRHR-2557, SRHR-2573
 
 **Коммиты без номера задачи**
