@@ -3,3 +3,6 @@ https://sfera.inno.local/sourcecode/projects/SRHR/repos/srhr-ms-delegation-manag
 
 
 SRHR-2578 Некорректное наименование статуса у приостановленной заявки
+
+bugfix/SRHR-2578 переимновать наимонование статусов
+https://sfera.inno.local/sourcecode/projects/SRHR/repos/srhr-ms-delegation-management/pulls/3034745
