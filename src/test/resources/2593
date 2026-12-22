@@ -1,0 +1,12 @@
+    @EntityGraph(attributePaths = {
+            "staff",
+            "department",
+            "request",
+            "request.delegator",
+            "request.status",
+            "service",
+            "permission"
+    })
+    List<DelegationDetailsEntity> findAllByIdIn(List<Long> delegationIdList);
+
+    request.status.id = ACTIVE
