@@ -1,12 +1,18 @@
-    @EntityGraph(attributePaths = {
-            "staff",
-            "department",
-            "request",
-            "request.delegator",
-            "request.status",
-            "service",
-            "permission"
-    })
-    List<DelegationDetailsEntity> findAllByIdIn(List<Long> delegationIdList);
-
-    request.status.id = ACTIVE
+@EntityGraph(attributePaths = {
+        "staff",
+        "department",
+        "request",
+        "request.delegator",
+        "request.status",
+        "service",
+        "permission"
+})
+@Query("""
+        SELECT dd
+        FROM DelegationDetailsEntity dd
+        WHERE dd.id IN :delegationIdList
+          AND dd.request.status.id = 'ACTIVE'
+        """)
+List<DelegationDetailsEntity> findAllActiveByIdIn(
+        @Param("delegationIdList") List<Long> delegationIdList
+);
