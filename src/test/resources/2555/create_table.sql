@@ -1,13 +1,14 @@
+
 CREATE TABLE request_ext_tmp (
     mandt       TEXT,
     request_id  TEXT,
-    endda       TEXT,
-    begda       TEXT,
+    endda       TIMESTAMP WITHOUT TIME ZONE,
+    begda       TIMESTAMP WITHOUT TIME ZONE,
     description TEXT,
-    pernr       TEXT,
-    stat_id     TEXT,
-    cr_date     TEXT,
-    cr_time     TEXT
+    pernr       VARCHAR(20),
+    stat_id     VARCHAR(20),
+    cr_date     DATE,
+    cr_time     TIME WITHOUT TIME ZONE
 );
 
 CREATE TABLE delegation_ext_tmp (
