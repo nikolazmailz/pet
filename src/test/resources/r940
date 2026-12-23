@@ -1,3 +1,9 @@
+bugfix/SRHR-2601 В запросе GET/requests сотруднику поддержки не должны выводится удаленные заявки
+https://sfera.inno.local/sourcecode/projects/SRHR/repos/srhr-ms-delegation-management/pulls/3042761
+
+
+
+
 SRHR-2533 добавлен audit
 https://sfera.inno.local/sourcecode/projects/SRHR/repos/srhr-ms-sys-org-structure/pulls/2995767
 
