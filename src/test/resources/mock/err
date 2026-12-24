@@ -1,0 +1,27 @@
+Request URL
+https://dev-gw.srhr.innodev.local/ui-api-web/cross/srhr/paystub/v1/paystub/period
+Request method
+GET
+Status code
+500 Internal Server Error
+Remote address
+10.147.230.22:443
+Referrer policy
+strict-origin-when-cross-origin
+
+{
+    "error": {
+        "message": "I/O error on GET request for \"http://localhost:8110/paystub/period\": Connect to http://localhost:8110 [localhost/127.0.0.1, localhost/0:0:0:0:0:0:0:1] failed: Connection refused",
+        "code": "",
+        "logId": "",
+        "details": []
+    }
+}
+
+
+2026-12-24T16:07:09.100+03:00  INFO 1 --- [srhr-ms-dev-gw] [or-http-epoll-1] ru.vtb.srhr.dev.gw.jwt.DevJwtService     : jwt.serialize() eyJraWQiOiJzcmhyLWRldi1ndy1rZXkiLCJ0eXAiOiJKV1QiLCJhbGciOiJFUzI1NiJ9.eyJhdWQiOiJzcmhyLWRldiIsInN1YiI6InBldHJvdl9wcEBWVEIuUlUiLCJuYmYiOjE3OTgxMTc2MjQsImlwIjoiMS4wLjcuMTc4IiwiaXNzIjoiaHR0cHM6Ly9wYXNzcG9ydC5hcGkudnRiLnJ1L3Bhc3Nwb3J0IiwiY2hhbm5lbCI6ImludGVybmFsIiwicmVhbG0iOiJTUkhSIiwiZXhwIjoxNzk4MTIxMjI5LCJjdHhpIjoiZGV2LXNlc3Npb24tZW1wbG95ZWUiLCJpYXQiOjE3OTgxMTc2MjksImp0aSI6IjAzMTdlM2E3LTI1YjAtNGRjYy05MzgxLWE0MWZmYWVhYzBkMyJ9.d6dEdcqxXsPRKu9ppEuZJ2reCUqEAAR1-w0EoLedoPp98gRJ-SnSQBixcFBVePoRqw0GXQdA2PDL5WfeJbg8sg
+2026-12-24T16:07:11.325+03:00  INFO 1 --- [srhr-ms-dev-gw] [or-http-epoll-1] r.v.s.d.gw.filter.RequestLoggingFilter   : Gateway response: method=GET, path=/ui-api-web/cross/srhr/userinfo/v1/account/info-salary, route=userinfo, status=404, durationMs=2229
+2026-12-24T16:07:11.444+03:00  INFO 1 --- [srhr-ms-dev-gw] [or-http-epoll-1] r.v.s.d.gw.filter.RequestLoggingFilter   : Gateway request: method=GET, path=/ui-api-web/cross/srhr/paystub/v1/paystub/period, route=paystub
+2026-12-24T16:07:11.448+03:00  INFO 1 --- [srhr-ms-dev-gw] [or-http-epoll-1] ru.vtb.srhr.dev.gw.jwt.DevJwtService     : DEV JWT created: issuer=https://passport.api.vtb.ru/passport, subject=petrov_pp@VTB.RU, audience=srhr-dev, channel=internal, realm=SRHR, kid=sig, expiresAt=Thu Dec 24 17:07:11 MSK 2026
+2026-12-24T16:07:11.448+03:00  INFO 1 --- [srhr-ms-dev-gw] [or-http-epoll-1] ru.vtb.srhr.dev.gw.jwt.DevJwtService     : jwt.serialize() eyJraWQiOiJzcmhyLWRldi1ndy1rZXkiLCJ0eXAiOiJKV1QiLCJhbGciOiJFUzI1NiJ9.eyJhdWQiOiJzcmhyLWRldiIsInN1YiI6InBldHJvdl9wcEBWVEIuUlUiLCJuYmYiOjE3OTgxMTc2MjYsImlwIjoiMS4wLjcuMTc4IiwiaXNzIjoiaHR0cHM6Ly9wYXNzcG9ydC5hcGkudnRiLnJ1L3Bhc3Nwb3J0IiwiY2hhbm5lbCI6ImludGVybmFsIiwicmVhbG0iOiJTUkhSIiwiZXhwIjoxNzk4MTIxMjMxLCJjdHhpIjoiZGV2LXNlc3Npb24tZW1wbG95ZWUiLCJpYXQiOjE3OTgxMTc2MzEsImp0aSI6IjA2ZTA0NDk0LTFkNGUtNGRiOC04YWNiLTcwM2IyYjUxNDUzZSJ9.iOoX2PmU8mA6oh4ivRUCLk5U7rPE2AvZFkdkciYDd6Xaexj9NmqE07IpusbJdDMo-BxXLZLfWOawSBSJIdGoow
+2026-12-24T16:07:12.684+03:00  INFO 1 --- [srhr-ms-dev-gw] [or-http-epoll-1] r.v.s.d.gw.filter.RequestLoggingFilter   : Gateway response: method=GET, path=/ui-api-web/cross/srhr/paystub/v1/paystub/period, route=paystub, status=500, durationMs=1239
