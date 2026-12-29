@@ -1,103 +1,95 @@
+sappo-10280-start.json
 
-@Slf4j
-public class SapPoXMLUtils {
-
-  public static String getStage1XMLMessageId(String response) {
-    String messageId = "";
-
-    if (response != null && !response.isBlank()) {
-      Pattern pattern = Pattern.compile("<MESSAGE_ID>(.*?)</MESSAGE_ID>");
-      Matcher matcher = pattern.matcher(response);
-      if (matcher.find()) {
-        messageId = matcher.group(1);
-        messageId = messageId.trim();
+{
+  "name": "sappo-10280-start",
+  "request": {
+    "method": "POST",
+    "urlPath": "/RESTAdapter/ProcessingTaskRequest",
+    "bodyPatterns": [
+      {
+        "contains": "<SET_ID>DID10280</SET_ID>"
+      },
+      {
+        "contains": "<DATA_GET_SIZE>1</DATA_GET_SIZE>"
       }
-    }
-    return messageId;
-  }
-
-  public static Integer getStage1XMLProcessingStatus(String response) {
-    Integer _status = null;
-    if (response != null) {
-      Pattern pattern = Pattern.compile("<STATUS_ID>(.*?)</STATUS_ID>");
-      Matcher matcher = pattern.matcher(response);
-      if (matcher.find()) {
-        _status = Integer.parseInt(matcher.group(1));
-      }
-    }
-    return _status;
-  }
-
-  public static Integer getStage2XMLResultCount(String response) {
-    Integer _amount = null;
-    if (response != null) {
-      Pattern pattern = Pattern.compile("<ROW_AMOUNT>(.*?)</ROW_AMOUNT>");
-      Matcher matcher = pattern.matcher(response);
-      if (matcher.find()) {
-        log.info("Количество записей: " + matcher.group(1));
-        _amount = Integer.parseInt(matcher.group(1));
-      }
-    }
-    return _amount;
-  }
-
-  public static String getJsonStringFromResponse(SapPoResponseDto dto) {
-    Gson _gson = new Gson();
-    return _gson.toJson(dto);
-  }
-
-  public static SapPoResponseDto getResponseFromJson(String jsonString) {
-    Gson gson = new Gson();
-    SapPoResponseDto dto = gson.fromJson(jsonString, SapPoResponseDto.class);
-    return dto;
+    ]
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/xml"
+    },
+    "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ProcessingTaskResponse><MESSAGE_ID>00505683-c29f-1fe1-ac81-2b8f5d3261f7</MESSAGE_ID><STATUS_ID>1</STATUS_ID><ROW_AMOUNT>0</ROW_AMOUNT></ProcessingTaskResponse>"
   }
 }
 
 
+sappo-10280-status.json
 
-
-public class SapPoRequestBuilder {
-
-  public static final String SAPPO_STAGE1_STATUS_IN_PROCESS = "in_process";
-  public static final String SAPPO_STAGE1_STATUS_COMPLETE_OK = "complete_ok";
-  public static final String SAPPO_STAGE1_STATUS_COMPLETE_ERR = "complete_err";
-
-  public static SapPoRequestDto buildStage1Request(String dataSetNumber, String stage1Response)
-      throws SapPoWrongMessageIdException, SapPoWrongStage1ResponseException {
-
-    if (stage1Response == null || stage1Response.isEmpty()) {
-      throw new SapPoWrongStage1ResponseException();
-    }
-
-    String messageId = SapPoXMLUtils.getStage1XMLMessageId(stage1Response);
-    if (messageId == null || messageId.isEmpty()) {
-      throw new SapPoWrongMessageIdException();
-    }
-
-    SapPoRequestDto dto = new SapPoRequestDto();
-    dto.setMessageId(messageId);
-    dto.setCreatedAt(Calendar.getInstance());
-    dto.setUpdatedAt(Calendar.getInstance());
-    dto.setStatus(SAPPO_STAGE1_STATUS_IN_PROCESS);
-
-    return dto;
+{
+  "name": "sappo-10280-status",
+  "request": {
+    "method": "POST",
+    "urlPath": "/RESTAdapter/ProcessingTaskRequest",
+    "bodyPatterns": [
+      {
+        "contains": "<SET_ID>DID10280</SET_ID>"
+      },
+      {
+        "contains": "<DATA_GET_SIZE>2</DATA_GET_SIZE>"
+      }
+    ]
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/xml"
+    },
+    "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ProcessingTaskResponse><MESSAGE_ID>00505683-c29f-1fe1-ac81-2b8f5d3261f7</MESSAGE_ID><STATUS_ID>3</STATUS_ID><ROW_AMOUNT>1</ROW_AMOUNT></ProcessingTaskResponse>"
   }
 }
 
 
-public class Requisition {
-    private String guid;
-    private String number;
-    private RequisitionAuthor author;
-    private RequisitionDelegator delegator;
-    private RequisitionStatus status;
-    private String createdDate;
-    private String positionType;
-    private RequisitionStaffPosition staffPosition;
-    private String structUnitName;
-    private String structUnitId;
-    private String funcStructUnitId;
-    private List<RequisitionStructureUnitPathItem> structUnitPath;
-    private RequisitionHiringRequest hiringRequest;
-    private List<RequisitionApprovers> approvers;
+sappo-10280-requisitions.json
+
+{
+  "name": "sappo-10280-requisitions",
+  "request": {
+    "method": "POST",
+    "urlPath": "/RESTAdapter/JobRequisition",
+    "bodyPatterns": [
+      {
+        "contains": "<SET_ID>DID10280</SET_ID>"
+      }
+    ]
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "integrationID": "00505683-c29f-1fe1-ac81-2b8f5d3261f7",
+      "status": "success",
+      "batchCount": 1,
+      "requisitions": [
+        {
+          "guid": "00505683-c29f-1fe1-ac81-2b8f5d3261f8",
+          "number": "0000000001",
+          "author": null,
+          "delegator": null,
+          "status": null,
+          "createdDate": "20261229",
+          "positionType": "01",
+          "staffPosition": null,
+          "structUnitName": "Департамент информационных технологий",
+          "structUnitId": "50000001",
+          "funcStructUnitId": "50000002",
+          "structUnitPath": [],
+          "hiringRequest": null,
+          "approvers": []
+        }
+      ]
+    }
+  }
 }
