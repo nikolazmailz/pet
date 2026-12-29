@@ -1,0 +1,137 @@
+@Component
+@Slf4j
+public class SapPoAdapter {
+    @Value("${sappo.task_10280.request_url}")
+    private String SAPPO_REQUEST_10280_URL;
+    @Value("${sappo.task_10280.processing_url}")
+    private String SAPPO_PROCESSING_10280_URL;
+    @Value("${sappo.systemId}")
+    private String SYSTEM_ID;
+    @Value("${sappo.userName}")
+    private String SAPPO_USER;
+    @Value("${sappo.password}")
+    private String SAPPO_PASSWORD;
+    @Value("${sappo.basicAuth_enabled}")
+    private Boolean SAPPO_BASICAUTH_ENABLED;
+
+    private static final String SYSTEM_NAME = "SAPPO";
+
+    private final RestTemplate restTemplate;
+
+    @Autowired
+    public SapPoAdapter(
+            RestTemplate sapPORestTemplate,
+            MasterDataClientSideMetricsInterceptor masterDataClientSideMetricsInterceptor
+    ) {
+        masterDataClientSideMetricsInterceptor.setSystemName(SYSTEM_NAME);
+        sapPORestTemplate.setInterceptors(List.of(masterDataClientSideMetricsInterceptor));
+        restTemplate = sapPORestTemplate;
+    }
+
+    //language=XML
+    public String startRequest(String dataSetNumber, String dateStart, String dateStop) {
+        String body =
+                "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" +
+                        "      <ns0:ProcessingTaskRequest xmlns:ns0=\"http://vtb.com/ext/common\">\n" +
+                        "         <MESSAGE_ID></MESSAGE_ID> \n" +
+                        "         <SYSTEM_ID>" + SYSTEM_ID + "</SYSTEM_ID> \n" +
+                        "         <SET_ID>DID" + dataSetNumber + "</SET_ID> \n" +
+                        "         <EX_MODE>F</EX_MODE> \n" +
+                        "         <DATA_GET_FROM>1</DATA_GET_FROM> \n" +
+                        "         <DATA_GET_SIZE>1</DATA_GET_SIZE> \n" +
+                        "         <SELECT_BEGDA>" + dateStart + "</SELECT_BEGDA> \n" +
+                        "         <SELECT_ENDDA>" + dateStop + "</SELECT_ENDDA> \n" +
+                        "         <END_TRANS_F></END_TRANS_F> \n" +
+                        "      </ns0:ProcessingTaskRequest> \n";
+        return getData(SAPPO_REQUEST_10280_URL, body);
+    }
+
+    //language=XML
+    public String getRequestStatus(String dataSetNumber, String messageId, String dateStart,
+                                   String dateStop) {
+        String body =
+                "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" +
+                        "      <ns0:ProcessingTaskRequest xmlns:ns0=\"http://vtb.com/ext/common\">\n" +
+                        "         <MESSAGE_ID>" + messageId + "</MESSAGE_ID> \n" +
+                        "         <SYSTEM_ID>" + SYSTEM_ID + "</SYSTEM_ID> \n" +
+                        "         <SET_ID>DID" + dataSetNumber + "</SET_ID> \n" +
+                        "         <EX_MODE>F</EX_MODE> \n" +
+                        "         <DATA_GET_FROM>1</DATA_GET_FROM> \n" +
+                        "         <DATA_GET_SIZE>2</DATA_GET_SIZE> \n" +
+                        "         <SELECT_BEGDA>" + dateStart + "</SELECT_BEGDA> \n" +
+                        "         <SELECT_ENDDA>" + dateStop + "</SELECT_ENDDA> \n" +
+                        "         <END_TRANS_F></END_TRANS_F> \n" +
+                        "      </ns0:ProcessingTaskRequest> \n";
+        return getData(SAPPO_REQUEST_10280_URL, body);
+    }
+
+    public String getData10280(
+            String dataSetNumber,
+            String messageId,
+            String startRecord,
+            String recordAmount,
+            String dateStart,
+            String dateStop
+    ) {
+        //language=XML
+        String body = getBody(dataSetNumber, messageId, startRecord, recordAmount, dateStart,
+                dateStop);
+        return getData(SAPPO_PROCESSING_10280_URL, body);
+    }
+
+
+    private String getBody(
+            String dataSetNumber,
+            String messageId,
+            String startRecord,
+            String recordAmount,
+            String dateStart,
+            String dateStop)
+    {
+        return
+                "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" +
+                        "      <ns0:ProcessingTaskRequest xmlns:ns0=\"http://vtb.com/ext/common\">\n" +
+                        "         <MESSAGE_ID>" + messageId + "</MESSAGE_ID>\n" +
+                        "         <SYSTEM_ID>" + SYSTEM_ID + "</SYSTEM_ID>\n" +
+                        "         <SET_ID>DID" + dataSetNumber + "</SET_ID>\n" +
+                        "         <EX_MODE>F</EX_MODE>\n" +
+                        "         <DATA_GET_FROM>" + startRecord + "</DATA_GET_FROM>\n" +
+                        "         <DATA_GET_SIZE>" + recordAmount + "</DATA_GET_SIZE>\n" +
+                        "         <CHANGE_BEGDA></CHANGE_BEGDA>\n" +
+                        "         <CHANGE_ENDDA></CHANGE_ENDDA>\n" +
+                        "         <SELECT_BEGDA>" + dateStart + "</SELECT_BEGDA> \n" +
+                        "         <SELECT_ENDDA>" + dateStop + "</SELECT_ENDDA> \n" +
+                        "         <END_TRANS_F></END_TRANS_F>\n" +
+                        "      </ns0:ProcessingTaskRequest>\n";
+    }
+
+    private String getData(String url, String payload) {
+        String xml = "";
+        try {
+            HttpHeaders _headers = new HttpHeaders();
+            if (SAPPO_BASICAUTH_ENABLED) {
+                _headers.add("Authorization", getAuthString(SAPPO_USER, SAPPO_PASSWORD));
+            }
+            HttpEntity<String> _entity = new HttpEntity<>(payload, _headers);
+            ResponseEntity<String> response = restTemplate.exchange(url, HttpMethod.POST, _entity,
+                    String.class);
+            xml = response.getBody();
+        } catch (RestClientException e) {
+            log.error("Ошибка обработки запроса {}", e.getMessage(), e);
+        } catch (Exception e) {
+            log.error("Ошибка обработки запроса", e);
+        }
+        return xml;
+    }
+
+    private String getAuthString(String username, String password) {
+        String auth = username + ":" + password;
+        byte[] encodedAuth = Base64.encodeBase64(auth.getBytes(StandardCharsets.US_ASCII), false);
+        return "Basic " + new String(encodedAuth);
+    }
+}
+
+
+
+    request_url: ${SRHR_SAPPO_TASK_10280_REQUEST_URL:/RESTAdapter/ProcessingTaskRequest}
+    processing_url: ${SRHR_SAPPO_TASK_10280_PROCESSING_URL:/RESTAdapter/JobRequisition}
