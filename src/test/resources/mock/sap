@@ -135,3 +135,251 @@ public class SapPoAdapter {
 
     request_url: ${SRHR_SAPPO_TASK_10280_REQUEST_URL:/RESTAdapter/ProcessingTaskRequest}
     processing_url: ${SRHR_SAPPO_TASK_10280_PROCESSING_URL:/RESTAdapter/JobRequisition}
+
+
+    @Service
+@RequiredArgsConstructor
+@Slf4j
+public class SappoServiceImpl implements SappoService {
+
+    private final SapPoAdapter sapAdapter;
+    private final RedisAdapter redisAdapter;
+    private final IntegrationTrackService integrationTrackService;
+    public static final String SAPPO_DATASET_10280 = "10280";
+    public static final String SAPPO_DATASET_10280_QUEUE_TITLE = "q10280_stage2_responses";
+    public static final String SAPPO_NAME = "SAP_HCM";
+    public static final String DID = "did";
+    public static final String SAPPO_10280_PREPARE_QUEUE_TITLE = "sappo_10280_prepare_queue";
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
+    @Value("${sappo.request_max_retry_count}")
+    private int sappoRequestMaxRetryCount;
+    @Value("${sappo.task_10280.retry_period_minutes}")
+    private int sappoRetryPeriodMinutes;
+    @Value("${sappo.task-10280.batch.size}")
+    private int batchSize;
+    @Value("${sappo.task-10280.batch.difference-between-first-last}")
+    private int batchDifferenceBetweenFirstLast;
+    @Value("${sappo.set_preparation_status_requery_interval}")
+    private int statusRequestInterval;
+    @Value("${sappo.task-10280.batch.size}")
+    private int batchSize10280;
+    @Value("${sappo.redis_life_time}")
+    private int redisLifeTime;
+
+    private AtomicInteger currentBatchCount;
+    private Integer totalBatchCount;
+    public void recordProcessedBatch() {
+        currentBatchCount.incrementAndGet();
+    }
+
+
+    public RequisitionIntegrationDto getRequisitionIntegrationStart() throws SapPoWrongStage1ResponseException, SapPoWrongMessageIdException {
+        SapPoRequestDto requestDto;
+        Calendar requestDate = Calendar.getInstance();
+        try {
+            currentBatchCount = new AtomicInteger(0);
+            String responseText = sapAdapter.startRequest(SAPPO_DATASET_10280,
+                    DateUtil.getDateInString(requestDate), DateUtil.getDateInString(requestDate));
+            log.debug("[{}] MESSAGE_ID = [{}]", SAPPO_DATASET_10280,
+                    SapPoXMLUtils.getStage1XMLMessageId(responseText).trim());
+            requestDto = SapPoRequestBuilder.buildStage1Request(SAPPO_DATASET_10280, responseText);
+            RequisitionIntegrationDto responseDto = new RequisitionIntegrationDto();
+            responseDto.setIntegrationID(requestDto.getMessageId());
+            responseDto.setStatus("pending");
+            responseDto.setCreatedDate(requestDate);
+            responseDto.setUpdatedDate(requestDate);
+            return responseDto;
+        } catch (Exception e) {
+            log.error("Ошибка получения данных на стадии 1 интеграции 10280: [{}]", e.getMessage());
+            throw e;
+        }
+    }
+
+    public RequisitionIntegrationDto getRequisitionIntegrationPending(RequisitionIntegrationDto requestDto) throws InterruptedException {
+        SapPoRequestDto sapRequestDto = new SapPoRequestDto();
+        sapRequestDto.setCreatedAt(requestDto.getCreatedDate());
+        sapRequestDto.setUpdatedAt(requestDto.getUpdatedDate());
+        sapRequestDto.setMessageId(requestDto.getIntegrationID());
+        String id = integrationTrackService.createSessionId();
+        int batchCount;
+        boolean integrationStarted = false;
+        try {
+            String responseText = sapAdapter.getRequestStatus(SAPPO_DATASET_10280,
+                    sapRequestDto.getMessageId(),
+                    DateUtil.getDateInString(sapRequestDto.getCreatedAt()), DateUtil.getDateInString(sapRequestDto.getUpdatedAt()));
+            Integer status = SapPoXMLUtils.getStage1XMLProcessingStatus(responseText);
+            log.debug("[{}] Статус запроса: [{}]", SAPPO_DATASET_10280, status);
+            if (status == null || status <= 2) {
+                return requestDto;
+            }
+            if (RedisAdapter.isAvailable) {
+                redisAdapter.clearQueue(SAPPO_10280_PREPARE_QUEUE_TITLE);
+            }
+            // Принудительная отправка события завершения предыдущей интеграции, если такая есть
+            integrationTrackService.finishIntegrationByQueue(null,
+                    SAPPO_NAME + " " + DID + SAPPO_DATASET_10280,
+                    SAPPO_10280_PREPARE_QUEUE_TITLE, true, sapRequestDto.getMessageId());
+
+            Integer resultAmount = SapPoXMLUtils.getStage2XMLResultCount(responseText);
+            if (resultAmount != null && resultAmount > 0) {
+                log.debug("[{}] Результатов [{}]", SAPPO_DATASET_10280, resultAmount);
+                batchCount = (int) Math.ceil((double) resultAmount / batchSize);
+                requestDto.setBatchCount(batchCount);
+                // Отправим событие аудита о начале загрузки
+                integrationTrackService.startIntegrationByQueue(
+                        id, SAPPO_NAME + " " + DID + SAPPO_DATASET_10280, SAPPO_10280_PREPARE_QUEUE_TITLE,
+                        sapRequestDto.getMessageId()
+                );
+                integrationStarted = true;
+                int startNumber = 1;
+                totalBatchCount = batchCount;
+                for (int i = 1; i <= batchCount; i++) {
+                    int endNumber = i == batchCount ? resultAmount : i * batchSize;
+                    log.debug("[{}] Пачка = от [{}] до [{}]", SAPPO_DATASET_10280, startNumber, endNumber);
+                    SapPoResponseDto responseObj = new SapPoResponseDto();
+                    responseObj.setMessageId(sapRequestDto.getMessageId());
+                    responseObj.setStartRecord(startNumber);
+                    responseObj.setEndRecord(endNumber);
+                    responseObj.setDataSetNumber(SAPPO_DATASET_10280);
+                    if (RedisAdapter.isAvailable) {
+                        redisAdapter.putToQueue(SAPPO_10280_PREPARE_QUEUE_TITLE,
+                                SapPoXMLUtils.getJsonStringFromResponse(responseObj));
+                    }
+                    startNumber = startNumber + batchSize;
+                }
+            }
+        } catch (Exception e) {
+            log.error("Ошибка обновления данных на стадии 1: [{}]", e.getMessage());
+            if (integrationStarted) {
+                integrationTrackService.finishIntegrationByQueue(id,
+                        SAPPO_NAME + " " + DID + SAPPO_DATASET_10280,
+                        SAPPO_DATASET_10280, sapRequestDto.getMessageId());
+            }
+            Thread.currentThread().interrupt();
+            throw e;
+        }
+        if (integrationStarted) {
+            integrationTrackService.finishIntegrationByQueue(id,
+                    SAPPO_NAME + " " + DID + SAPPO_DATASET_10280,
+                    SAPPO_DATASET_10280_QUEUE_TITLE, sapRequestDto.getMessageId());
+        }
+        requestDto.setStatus("ready");
+        return requestDto;
+    }
+
+    public void getRequisitionIntegrationBatch(RequisitionIntegrationDto requestDto) throws Exception {
+
+        if (currentBatchCount!=null&&totalBatchCount!=null) {
+            if (currentBatchCount.get() >= totalBatchCount) {
+                requestDto.setStatus("success");
+                redisAdapter.putObjectToDb(requestDto.getIntegrationID(),
+                        requestDto, redisLifeTime);
+            }
+        }
+
+        if (queueNotExists(SAPPO_10280_PREPARE_QUEUE_TITLE)) {
+            return;
+        }
+
+        String task = redisAdapter.getFromQueue(SAPPO_10280_PREPARE_QUEUE_TITLE);
+        if (task == null) {
+            return;
+        }
+
+        log.debug("Загрузим данные 10280");
+        log.debug("Задача из очереди [{}]", task);
+        SapPoResponseDto responseStage2FromQueue = SapPoXMLUtils.getResponseFromJson(task);
+
+        log.info("[{}] Записи с [{}] по [{}]",
+                SAPPO_DATASET_10280,
+                responseStage2FromQueue.getStartRecord().toString(),
+                responseStage2FromQueue.getEndRecord().toString()
+        );
+        try {
+            String stage2Response = sapAdapter.getData10280(SAPPO_DATASET_10280,
+                    responseStage2FromQueue.getMessageId(),
+                    responseStage2FromQueue.getStartRecord().toString(),
+                    String.valueOf(batchSize10280), DateUtil.getDateInString(),
+                    DateUtil.getDateInString());
+
+            if (StringUtil.isNullOrEmpty(stage2Response)) {
+                if (responseStage2FromQueue.getRetryCount() <= sappoRequestMaxRetryCount) {
+                    responseStage2FromQueue.setRetryCount(responseStage2FromQueue.getRetryCount() + 1);
+                    task = SapPoXMLUtils.getJsonStringFromResponse(responseStage2FromQueue);
+                    log.debug("Получен пустой ответ от ЕАСУП: повторная запись в очередь редис: [{}]",
+                            task);
+                    redisAdapter.putToQueue(SAPPO_10280_PREPARE_QUEUE_TITLE, task);
+                    Thread.sleep(sappoRetryPeriodMinutes * 60 * 1000L);
+                } else {
+                    log.info("Достигнуто максимальное количество попыток отправки запроса в sappo: [{}]",
+                            responseStage2FromQueue);
+                }
+                return;
+            }
+            RequisitionIntegrationDto response = objectMapper.readValue(stage2Response,
+                    RequisitionIntegrationDto.class);
+            redisAdapter.putObjectToDb(
+                    "Requisition_10280_batchStart_" + responseStage2FromQueue.getStartRecord().toString(),
+                    response, redisLifeTime);
+            recordProcessedBatch();
+
+            if (queueNotExists(SAPPO_10280_PREPARE_QUEUE_TITLE)) {
+                requestDto.setStatus("success");
+                redisAdapter.putObjectToDb(requestDto.getIntegrationID(),
+                        requestDto, redisLifeTime);
+                log.debug("Успешная загрузка: mesageId [{}]", responseStage2FromQueue.getMessageId());
+            } else {
+                redisAdapter.putObjectToDb("requisition_integration_status",
+                        RequisitionIntegrationStatus.PENDING, redisLifeTime);
+            }
+        } catch (Exception e) {
+            log.error(
+                    "Ошибка обработки записей с [{}] по [{}], messageId: [{}]: [{}]",
+                    responseStage2FromQueue.getStartRecord().toString(),
+                    responseStage2FromQueue.getEndRecord().toString(),
+                    responseStage2FromQueue.getMessageId(),
+                    e.getMessage()
+            );
+            redisAdapter.putObjectToDb("requisition_integration_status",
+                    RequisitionIntegrationStatus.FAILED, redisLifeTime);
+            integrationTrackService.finishIntegrationByQueue(
+                    null, SAPPO_NAME + " " + DID + SAPPO_DATASET_10280,
+                    SAPPO_DATASET_10280_QUEUE_TITLE, responseStage2FromQueue.getMessageId()
+            );
+            throw e;
+        }
+    }
+
+    public RequisitionIntegrationDto getRequisitionIntegrationResult(RequisitionIntegrationDto requestDto) throws Exception {
+        RequisitionIntegrationDto responseDto = requestDto;
+        List<Requisition> requisitions = new ArrayList<>();
+        try {
+            for (int i = 1; i <= responseDto.getBatchCount(); i++) {
+                String batchNumber = String.valueOf((i*batchSize-batchDifferenceBetweenFirstLast));
+                RequisitionIntegrationDto response = redisAdapter.getObjectFromDb("Requisition_10280_batchStart_" + batchNumber
+                        ,RequisitionIntegrationDto.class);
+                log.debug("Пример возвращенного от ЕАСУП ответа по набору 10280: [{}]", objectMapper.writeValueAsString(response.getRequisitions().get(0)));
+                requisitions.addAll(response.getRequisitions());
+            }
+            responseDto.setRequisitions(requisitions);
+            return responseDto; }
+        catch (Exception e) {
+            log.error("Ошибка при попытке склеить батчи данных интеграции 10280 в ответ для возврата: [{}]", e.getMessage());
+            throw e;
+        }
+    }
+
+    /**
+     * Проверка наличия очереди в Рэдиc
+     *
+     * @param queueName Наименование очереди
+     * @return true - очередь не существует, иначе false
+     */
+    private boolean queueNotExists(
+            String queueName
+    ) {
+        Long length = redisAdapter.lengthOfQueue(queueName);
+        return length == null || length < 1;
+    }
+}
