@@ -383,3 +383,49 @@ public class SappoServiceImpl implements SappoService {
         return length == null || length < 1;
     }
 }
+
+
+public class RequisitionIntegrationDto extends SapResponseDtoExtended {
+    private String integrationID;
+    private String status;
+    private List<Requisition> requisitions;
+    private Calendar createdDate;
+    private Calendar updatedDate;
+    private Integer batchCount;
+...
+}
+
+
+
+{
+  "name": "salarydebt-requests",
+  "request": {
+    "method": "GET",
+    "urlPath": "/spo/moneyDebt/v1/debt/requestList"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "@odata.context": "$metadata#IReqList",
+      "value": [
+        {
+          "uuid": "00505683-c29f-1fe1-ac81-2b8f5d3261f7",
+          "begda": 1735689600000,
+          "emplID": "00123456",
+          "id": "0000000001",
+          "createdOn": 1735689600000,
+          "status": "10",
+          "statusName": "Новая",
+          "kindID": "01",
+          "kindName": "Заявка на погашение",
+          "percent": "50",
+          "payment": 1500.5,
+          "paymentField": "payment"
+        }
+      ]
+    }
+  }
+}
